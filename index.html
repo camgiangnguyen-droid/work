@@ -979,35 +979,51 @@ const FIREBASE_CONFIG = {
   appId: "1:562718248765:web:142e7923117bd359c6bf54"
 };
 if(FIREBASE_CONFIG && /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
+  // Lưu theo tuần: boards/{uid} giữ cài đặt, nhãn, task chưa xếp ngày; boards/{uid}/weeks/{thứ 2 của tuần} giữ task, cà chua, phiên làm của tuần đó.
   const $=id=>document.getElementById(id),gate=$('gate'),msg=t=>$('gMsg').textContent=t;
+  const p2=n=>String(n).padStart(2,'0');
+  const wkOf=x=>{const d=typeof x==='string'?new Date(+x.slice(0,4),+x.slice(5,7)-1,+x.slice(8,10)):new Date(x);if(isNaN(d))return null;d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+  const split=S=>{const main=Object.assign({},S,{tasks:[],toms:[],log:[]}),W={};const w=k=>W[k]=W[k]||{tasks:[],toms:[],log:[]};
+    (S.tasks||[]).forEach(t=>{const k=typeof t.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(t.date)?wkOf(t.date):null;k?w(k).tasks.push(t):main.tasks.push(t)});
+    (S.toms||[]).forEach(x=>{const k=wkOf(x.at);k?w(k).toms.push(x):main.toms.push(x)});
+    (S.log||[]).forEach(x=>{const k=wkOf(x.s);k?w(k).log.push(x):main.log.push(x)});
+    return {main,W}};
+  const build=(main,W)=>{const S=Object.assign({},main);S.tasks=[...(main.tasks||[])];S.toms=[...(main.toms||[])];S.log=[...(main.log||[])];
+    Object.keys(W).sort().forEach(k=>{const v=W[k];S.tasks.push(...(v.tasks||[]));S.toms.push(...(v.toms||[]));S.log.push(...(v.log||[]))});
+    S.toms.sort((a,b)=>a.at-b.at);S.log.sort((a,b)=>a.s-b.s);return S};
   try{
     const V='10.12.2',B='https://www.gstatic.com/firebasejs/'+V+'/';
-    const [{initializeApp},{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut},{getFirestore,doc,getDoc,setDoc,onSnapshot}]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+    const [{initializeApp},{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut},{getFirestore,doc,collection,onSnapshot,writeBatch}]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
     const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),db=getFirestore(app),cid=Math.random().toString(36).slice(2);
-    let ref=null,unsub=null,t=null,lastAt=0;
+    let uid=null,subs=[],t=null,lastJ={},main=null,W={},ready=false;
     gate.hidden=false;msg('Đang kiểm tra đăng nhập…');
     $('gIn').onclick=async()=>{msg('');try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){msg('Không đăng nhập được: '+(e.code||e.message))}};
-    window.__cloudSave=S=>{if(!ref)return;clearTimeout(t);t=setTimeout(()=>{lastAt=Date.now();setDoc(ref,{json:JSON.stringify(S),at:lastAt,cid}).catch(e=>console.warn(e))},800)};
-    onAuthStateChanged(auth,async u=>{
-      if(unsub){unsub();unsub=null}
-      if(!u){ref=null;gate.hidden=false;msg('');$('acct').hidden=true;return}
-      ref=doc(db,'boards',u.uid);
-      try{
-        const snap=await getDoc(ref),loc=window.__app.get();
-        const rem=snap.exists()?JSON.parse(snap.data().json):null,locMine=(!loc.owner||loc.owner===u.uid)&&(loc.tasks||[]).length>0;
-        if(rem&&(rem.tasks||[]).length>0||rem&&!locMine){window.__app.set(rem)}
-        else{ // tài khoản trống mà trình duyệt này có task của mình → chuyển lên // lần đầu: chuyển dữ liệu đang có trong trình duyệt lên tài khoản (nếu không thuộc người khác)
-          const mine=!loc.owner||loc.owner===u.uid,d=mine?loc:window.__app.blank();d.owner=u.uid;window.__app.set(d);
-          await setDoc(ref,{json:JSON.stringify(d),at:Date.now(),cid})}
-        const cur=window.__app.get();cur.owner=u.uid;
-        unsub=onSnapshot(ref,s=>{const v=s.data();if(v&&v.cid!==cid&&v.at>lastAt){lastAt=v.at;window.__app.set(JSON.parse(v.json))}}); // máy khác vừa sửa
-        gate.hidden=true;
-        const a=$('acct');a.hidden=false;a.innerHTML='';
-        if(u.photoURL&&/^https:/.test(u.photoURL)){const im=document.createElement('img');im.src=u.photoURL;im.alt='';im.referrerPolicy='no-referrer';a.append(im)}
-        const nm=document.createElement('span');nm.textContent=u.displayName||u.email;a.append(nm);
-        const out=document.createElement('button');out.textContent='Đăng xuất';out.onclick=async()=>{await signOut(auth);try{localStorage.removeItem('kanban-pomo-v1')}catch(e){};window.__app.set(window.__app.blank())};a.append(out);
-      }catch(e){msg('Lỗi tải dữ liệu: '+(e.code||e.message));gate.hidden=false}
+    const mref=()=>doc(db,'boards',uid),wref=k=>doc(db,'boards',uid,'weeks',k);
+    const flush=async S=>{if(!uid||!ready)return;const {main:m,W:w}=split(S),b=writeBatch(db),at=Date.now();let n=0;
+      const keys=new Set([...Object.keys(w),...Object.keys(lastJ).filter(k=>k!=='main')]);
+      const jm=JSON.stringify(Object.assign(m,{v:2}));if(jm!==lastJ.main){b.set(mref(),{json:jm,at,cid,v:2});lastJ.main=jm;n++}
+      keys.forEach(k=>{const j=JSON.stringify(w[k]||{tasks:[],toms:[],log:[]});if(j!==lastJ[k]){b.set(wref(k),{json:j,at,cid});lastJ[k]=j;n++}});
+      if(n)await b.commit().catch(e=>{console.warn(e);lastJ={}})};
+    window.__cloudSave=S=>{clearTimeout(t);t=setTimeout(()=>flush(S),800)};
+    onAuthStateChanged(auth,u=>{
+      subs.forEach(f=>f());subs=[];ready=false;lastJ={};main=null;W={};
+      if(!u){uid=null;gate.hidden=false;msg('');$('acct').hidden=true;return}
+      uid=u.uid;msg('Đang tải dữ liệu…');
+      let gotM=false,gotW=false,mExists=false;
+      const first=()=>{if(ready||!gotM||!gotW)return;ready=true;
+        const loc=window.__app.get(),locMine=(!loc.owner||loc.owner===uid)&&(loc.tasks||[]).length>0;
+        let rem=null;if(mExists)rem=main&&main.v===2?build(main,W):main; // main cũ (chưa chia tuần) = toàn bộ dữ liệu
+        let d;if(rem&&((rem.tasks||[]).length>0||!locMine))d=rem;else d=locMine?loc:window.__app.blank();
+        d.owner=uid;window.__app.set(d);flush(window.__app.get()); // ghi lại theo cách chia tuần
+        gate.hidden=true;showAcct(u)};
+      const apply=()=>{if(ready){const d=build(main||{},W);d.owner=uid;window.__app.set(d)}};
+      subs.push(onSnapshot(mref(),s=>{const v=s.data();if(v){const j=v.json;if(!gotM||v.cid!==cid){main=JSON.parse(j);if(v.v===2)lastJ.main=j;mExists=true;if(gotM)apply()}}gotM=true;first()},e=>{msg('Lỗi tải dữ liệu: '+(e.code||e.message));gate.hidden=false}));
+      subs.push(onSnapshot(collection(db,'boards',uid,'weeks'),s=>{let ch=false;s.docChanges().forEach(c=>{const v=c.doc.data(),k=c.doc.id;if(c.type==='removed'){delete W[k];delete lastJ[k];ch=true;return}if(!gotW||v.cid!==cid){W[k]=JSON.parse(v.json);lastJ[k]=v.json;ch=true}});if(gotW&&ch)apply();gotW=true;first()},e=>{msg('Lỗi tải dữ liệu: '+(e.code||e.message));gate.hidden=false}));
     });
+    function showAcct(u){const a=$('acct');a.hidden=false;a.innerHTML='';
+      if(u.photoURL&&/^https:/.test(u.photoURL)){const im=document.createElement('img');im.src=u.photoURL;im.alt='';im.referrerPolicy='no-referrer';a.append(im)}
+      const nm=document.createElement('span');nm.textContent=u.displayName||u.email;a.append(nm);
+      const out=document.createElement('button');out.textContent='Đăng xuất';out.onclick=async()=>{clearTimeout(t);await flush(window.__app.get());await signOut(auth);try{localStorage.removeItem('kanban-pomo-v1')}catch(e){};window.__app.set(window.__app.blank())};a.append(out)}
   }catch(e){console.warn('Firebase không tải được, dùng lưu trong trình duyệt.',e)}
 }
 </script>
