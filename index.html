@@ -994,8 +994,9 @@ if(FIREBASE_CONFIG && /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(locati
       ref=doc(db,'boards',u.uid);
       try{
         const snap=await getDoc(ref),loc=window.__app.get();
-        if(snap.exists()){window.__app.set(JSON.parse(snap.data().json))}
-        else{ // lần đầu: chuyển dữ liệu đang có trong trình duyệt lên tài khoản (nếu không thuộc người khác)
+        const rem=snap.exists()?JSON.parse(snap.data().json):null,locMine=(!loc.owner||loc.owner===u.uid)&&(loc.tasks||[]).length>0;
+        if(rem&&(rem.tasks||[]).length>0||rem&&!locMine){window.__app.set(rem)}
+        else{ // tài khoản trống mà trình duyệt này có task của mình → chuyển lên // lần đầu: chuyển dữ liệu đang có trong trình duyệt lên tài khoản (nếu không thuộc người khác)
           const mine=!loc.owner||loc.owner===u.uid,d=mine?loc:window.__app.blank();d.owner=u.uid;window.__app.set(d);
           await setDoc(ref,{json:JSON.stringify(d),at:Date.now(),cid})}
         const cur=window.__app.get();cur.owner=u.uid;
