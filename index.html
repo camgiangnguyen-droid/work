@@ -129,6 +129,10 @@ h1{font-size:clamp(26px,3.4vw,36px);line-height:1.05;margin:0;font-weight:600;le
 .sn{margin:12px 0 0;font-size:12.5px;color:var(--mute)}
 .stt{display:flex;flex-direction:column;gap:8px}.stk{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 56px;gap:10px;align-items:center;font-size:13.5px}.stk .num{text-align:right}
 @media(max-width:700px){.ss{grid-template-columns:1fr 1fr}.sr{grid-template-columns:70px minmax(0,1fr) 54px}.sx{display:none}}
+.acct{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}.acct img{width:28px;height:28px;border-radius:50%}.acct button{min-height:32px;font-size:13px}
+.gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:20px}.gate[hidden]{display:none}
+.gate .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;max-width:380px;width:100%;display:grid;gap:14px;text-align:center}
+.gate h2{margin:0;font-size:24px}.gate p{margin:0;color:var(--mute);font-size:14px}.gate .g{display:flex;gap:10px;align-items:center;justify-content:center;min-height:48px;font-size:16px;background:var(--card)}
 .tmk{display:flex;gap:6px;align-items:center;margin-top:4px}.tmk input{margin:0;flex:1}.tmk button{min-height:36px;width:auto;flex:none;padding:0 14px;justify-content:center;background:var(--ink);color:var(--bg)}
 .menu .tmk button:hover{background:var(--ink);filter:brightness(1.2)}
 .pal{display:flex;gap:6px;padding:8px 2px 2px}.pal button{width:22px;height:22px;min-height:22px;padding:0;border-radius:50%;border:2px solid transparent;flex:none}
@@ -238,6 +242,7 @@ header{align-items:center}
   <div class="flt" style="margin-left:auto"><div class="seg" id="fSeg" role="group" aria-label="Lọc theo trạng thái"><button data-f="all">Tất cả</button><button data-f="open">Chưa xong</button><button data-f="done">Đã xong</button></div>
   <select id="fTag" aria-label="Lọc theo tag"></select></div>
   <button id="bk">Sao lưu dữ liệu</button>
+  <span id="acct" class="acct" hidden></span>
 </header>
 
 
@@ -346,21 +351,7 @@ function sample(){
     pomo:{on:true,work:25,brk:5,long:15,phase:'work',endsAt:null,left:null,count:0,taskId:null}};
 }
 /* Kế hoạch tuần 30/11–4/12 (nạp 1 lần). urg: 3 dải xanh ngọc, 2 dải vàng, 1 dải xanh dương */
-const PLAN={id:'2026-11-30',tasks:[
-  [0,'làm tool bsc',1,3,'done'],
-  [1,'BMA, BDA - Đồng bộ Multipayment',4,3],
-  [1,'BMA, BDA - Đồng bộ Multipayment',2,2],
-  [1,'APP - Giao diện trên màn hình gập',2,2],
-  [1,'[CD][External] Nghiên cứu luồng đặt chỗ SeatOS',1,1],
-  [1,'[CD][External] Research user flow của SeatOS',1,1],
-  [2,'BMA, BDA - Đồng bộ Multipayment',1,3],
-  [2,'APP - Giao diện trên màn hình gập',2,3],
-  [2,'[AI Workflow RACI] Chuẩn hoá thư viện component trên AnyApp',1,2],
-  [2,'[App] HO - thiết kế giao diện ip duo',1,2],
-  [2,'[CD][Internal] Nghiên cứu module Cấu hình BMS',1,1],
-  [2,'[CD][Internal] Nghiên cứu fleet drawer pattern',1,1],
-  [3,'Dữ liệu',1,3],
-  [3,'[CD][External] Nghiên cứu tự động hóa đánh giá task theo BSC',1,1]]};
+const PLAN={id:'2026-11-30',tasks:[]}; // không cài sẵn task của ai: người mới mở web sẽ thấy bảng trống
 function applyPlan(){
   if(S.imported===PLAN.id)return false;
   const demo=sample().tasks.map(t=>t.title);
@@ -371,7 +362,7 @@ function applyPlan(){
 }
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!Array.isArray(S.tasks))S=sample();
+if(!S||!Array.isArray(S.tasks)){S=sample();S.tasks=[];S.sample=false;S.imported=PLAN.id;S.toms=[];S.log=[]}
 S.pomo=Object.assign({on:true,work:25,brk:5,long:15,phase:'work',endsAt:null,left:null,count:0,taskId:null},S.pomo||{});
 if(applyPlan())try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 
@@ -379,7 +370,7 @@ if(applyPlan())try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 let ref=null,saving=false,again=false,saveT=null;
 function save(){
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-  clearTimeout(saveT);saveT=setTimeout(push,700);
+  clearTimeout(saveT);saveT=setTimeout(()=>{push();window.__cloudSave&&window.__cloudSave(S)},700);
 }
 async function push(){
   if(!ref)return;
@@ -966,6 +957,57 @@ $('bf').onsubmit=e=>{e.preventDefault();
 $('eDel').onclick=()=>{const t=editing;if(!t)return;S.tasks=S.tasks.filter(x=>x!==t);if(S.pomo.taskId===t.id){pPause(false);S.pomo.taskId=null}touch();save();closeEdit();render()};
 
 catchUp();render();
+// cầu nối cho phần đăng nhập Firebase (script module bên dưới)
+window.__app={get:()=>S,set:d=>{if(!d||!Array.isArray(d.tasks))return;S=d;S.pomo=Object.assign(sample().pomo,S.pomo||{});S.sample=false;S.imported=S.imported||PLAN.id;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};catchUp();render()},
+  blank:()=>{const b=sample();b.tasks=[];b.sample=false;b.imported=PLAN.id;b.toms=[];b.log=[];return b},render};
+}
+</script>
+<div class="gate" id="gate" hidden><div class="box">
+  <svg viewBox="-50 -56 100 106" width="64" height="64" style="margin:0 auto"><use href="#tom" class="tm"/></svg>
+  <h2>Tuần làm việc</h2><p>Đăng nhập để dữ liệu của bạn được lưu riêng và dùng được trên mọi thiết bị.</p>
+  <button class="g" id="gIn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Đăng nhập bằng Google</button>
+  <p id="gMsg" role="status"></p>
+</div></div>
+<script type="module">
+// ===== Tài khoản & lưu đám mây (Firebase). Dán cấu hình project vào đây; để null = chạy như cũ, lưu trong trình duyệt. =====
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDgbkLCZsH7VfGohlvPcMg7htmjU7IkbdY",
+  authDomain: "giang-8afff.firebaseapp.com",
+  projectId: "giang-8afff",
+  storageBucket: "giang-8afff.firebasestorage.app",
+  messagingSenderId: "562718248765",
+  appId: "1:562718248765:web:142e7923117bd359c6bf54"
+};
+if(FIREBASE_CONFIG && /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
+  const $=id=>document.getElementById(id),gate=$('gate'),msg=t=>$('gMsg').textContent=t;
+  try{
+    const V='10.12.2',B='https://www.gstatic.com/firebasejs/'+V+'/';
+    const [{initializeApp},{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut},{getFirestore,doc,getDoc,setDoc,onSnapshot}]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+    const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),db=getFirestore(app),cid=Math.random().toString(36).slice(2);
+    let ref=null,unsub=null,t=null,lastAt=0;
+    gate.hidden=false;msg('Đang kiểm tra đăng nhập…');
+    $('gIn').onclick=async()=>{msg('');try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){msg('Không đăng nhập được: '+(e.code||e.message))}};
+    window.__cloudSave=S=>{if(!ref)return;clearTimeout(t);t=setTimeout(()=>{lastAt=Date.now();setDoc(ref,{json:JSON.stringify(S),at:lastAt,cid}).catch(e=>console.warn(e))},800)};
+    onAuthStateChanged(auth,async u=>{
+      if(unsub){unsub();unsub=null}
+      if(!u){ref=null;gate.hidden=false;msg('');$('acct').hidden=true;return}
+      ref=doc(db,'boards',u.uid);
+      try{
+        const snap=await getDoc(ref),loc=window.__app.get();
+        if(snap.exists()){window.__app.set(JSON.parse(snap.data().json))}
+        else{ // lần đầu: chuyển dữ liệu đang có trong trình duyệt lên tài khoản (nếu không thuộc người khác)
+          const mine=!loc.owner||loc.owner===u.uid,d=mine?loc:window.__app.blank();d.owner=u.uid;window.__app.set(d);
+          await setDoc(ref,{json:JSON.stringify(d),at:Date.now(),cid})}
+        const cur=window.__app.get();cur.owner=u.uid;
+        unsub=onSnapshot(ref,s=>{const v=s.data();if(v&&v.cid!==cid&&v.at>lastAt){lastAt=v.at;window.__app.set(JSON.parse(v.json))}}); // máy khác vừa sửa
+        gate.hidden=true;
+        const a=$('acct');a.hidden=false;a.innerHTML='';
+        if(u.photoURL&&/^https:/.test(u.photoURL)){const im=document.createElement('img');im.src=u.photoURL;im.alt='';im.referrerPolicy='no-referrer';a.append(im)}
+        const nm=document.createElement('span');nm.textContent=u.displayName||u.email;a.append(nm);
+        const out=document.createElement('button');out.textContent='Đăng xuất';out.onclick=async()=>{await signOut(auth);try{localStorage.removeItem('kanban-pomo-v1')}catch(e){};window.__app.set(window.__app.blank())};a.append(out);
+      }catch(e){msg('Lỗi tải dữ liệu: '+(e.code||e.message));gate.hidden=false}
+    });
+  }catch(e){console.warn('Firebase không tải được, dùng lưu trong trình duyệt.',e)}
 }
 </script>
 </body>
