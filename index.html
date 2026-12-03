@@ -51,7 +51,7 @@ h1{font-size:clamp(26px,3.4vw,36px);line-height:1.05;margin:0;font-weight:600;le
 .ic{flex:none;border:0;background:none;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;color:var(--mute);display:grid;place-items:center}
 .ic:hover{background:var(--line);color:var(--ink)}
 #pMus .mx{display:none}#pMus.off .mx{display:inline}#pMus:not(.off){color:var(--acc)}
-#yt{position:fixed;left:-9999px;top:0;width:200px;height:113px;pointer-events:none}
+#yt{position:absolute;left:-9999px;top:0;width:200px;height:113px;pointer-events:none;border:0;border-radius:12px;background:#000}
 .ic svg,.play svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .play{flex:none;width:52px;height:52px;min-height:52px;border-radius:50%;border:0;padding:0;background:var(--acc);color:#fff;display:grid;place-items:center;transition:background .3s}
 .play:hover{filter:brightness(1.1)}
@@ -891,16 +891,20 @@ function sceneNhac(slots,N,run){
     if(c.ghost){discs+=`<circle cx="${x}" cy="${y}" r="${dr}" fill="none" stroke="#7c6f8a" stroke-width="1.3" stroke-dasharray="3 2"${run&&i===cur?' class="glowb"':''}/>`;return}
     const f=c.rate?c.rate/100:1,cid='nd'+i;
     discs+=`<g>${c.rate||c.hs?`<title>${c.part?'Đang làm dở':'Hiệu suất '+(c.hs||c.rate)+'%'}</title>`:''}<circle cx="${x}" cy="${y}" r="${dr}" fill="none" stroke="#7c6f8a" stroke-width="1.2" stroke-dasharray="3 2"/><clipPath id="${cid}"><rect x="${x-dr-1}" y="${y+dr-2*dr*f}" width="${dr*2+2}" height="${dr*2+2}"/></clipPath><g clip-path="url(#${cid})"><circle cx="${x}" cy="${y}" r="${dr}" fill="#1f1d24"/><circle cx="${x}" cy="${y}" r="${dr*.38}" fill="${c.g?'#e0a526':'#e0603a'}"/></g></g>`});
+  const live=canYT&&ytOn&&!!(ytP&&ytP.getIframe);ytR={tx,ty,tw,th}; // đang phát: hiện chính video YouTube chạy, thay cho ảnh tĩnh
   sv.innerHTML=`<defs><clipPath id="thc"><rect x="${tx}" y="${ty}" width="${tw}" height="${th}" rx="12"/></clipPath><linearGradient id="thg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b2f4a"/><stop offset="1" stop-color="#7a3b4a"/></linearGradient></defs>
-   <g clip-path="url(#thc)"><rect x="${tx}" y="${ty}" width="${tw}" height="${th}" fill="url(#thg)"/>
+   <g clip-path="url(#thc)">${live?'':`<rect x="${tx}" y="${ty}" width="${tw}" height="${th}" fill="url(#thg)"/>
     <text x="${W/2}" y="${ty+th/2+4}" text-anchor="middle" font-size="12.5" fill="#fff" opacity=".8">Ảnh video hiện trên link GitHub</text>
-    <image id="ytTh" href="https://i.ytimg.com/vi/${id}/hqdefault.jpg" x="${tx}" y="${ty-th*.125}" width="${tw}" height="${th*1.25}" preserveAspectRatio="xMidYMid slice"/>
+    <image id="ytTh" href="https://i.ytimg.com/vi/${id}/hqdefault.jpg" x="${tx}" y="${ty-th*.125}" width="${tw}" height="${th*1.25}" preserveAspectRatio="xMidYMid slice"/>`}
     <rect x="${tx}" y="${ty+th-34}" width="${tw}" height="34" fill="#000" opacity=".45"/>
     <text x="${tx+12}" y="${ty+th-12}" font-size="13" font-weight="600" fill="#fff">${run&&!S.musicOff?'♪ Đang phát khi tập trung':S.musicOff?'Nhạc đang tắt':'Bấm ▶ để phát nhạc'}</text></g>
    <rect x="${tx}" y="${ty}" width="${tw}" height="${th}" rx="12" fill="none" stroke="var(--line)"/>
    ${discs}`;
-  const im=$('ytTh');if(im)im.addEventListener('error',()=>im.remove());
+  const im=$('ytTh');if(im)im.addEventListener('error',()=>im.remove());placeYT();
 }
+var ytR=null;
+function placeYT(){const f=ytP&&ytP.getIframe&&ytP.getIframe();if(!f)return;const on=S.mode==='nhac'&&ytOn&&ytR;
+  if(on){if(f.parentNode!==$('pile'))return;Object.assign(f.style,{left:ytR.tx+'px',top:ytR.ty+'px',width:ytR.tw+'px',height:ytR.th+'px'})}else f.style.left='-9999px'}
 function chibi(x,y,k,o){ // người ngồi sau laptop, nhìn thẳng. o={hair,shirt,skin,long,typing,paper,cup,sip,nod,d}
   const hair=o.hair||'#3b2a22',shirt=o.shirt||'#e9a15b',sk=o.skin||'#f2c9a0',d=`style="--d:${o.d||0}s"`;
   return `<g transform="translate(${x} ${y}) scale(${k})"><g class="${o.typing?'typing':''}" ${d}>
@@ -1006,7 +1010,7 @@ function renderPile(){
   $('tD').textContent=vn(D)+(P?'/'+vn(P)+' quả':'/'+N)+(extra?' · +'+extra+' ngoài giỏ':today.length===N?' · đầy!':'')+(avg?' · hiệu suất '+avg+'%':'');
   $('pEmpty').hidden=slots.length>0;const MD=MODES[S.mode]||MODES.pomo;$('pile').classList.toggle('big',S.mode==='cafe'||S.mode==='kinh');$('pEmpty').textContent=MD.empty;
   if(MD!==MODES.pomo){$('tD').textContent=$('tD').textContent.replace(' quả',' '+MD.u).replace('ngoài giỏ','thêm');const rn=!!(S.tasks.find(t=>t.runFrom)||(S.pomo.phase==='work'&&S.pomo.endsAt));$('pEmpty').hidden=slots.length>0||rn;
-    hangPos=null;(S.mode==='kinh'?sceneKinh:S.mode==='nhac'?sceneNhac:sceneCafe)(slots,N,rn);if(rn&&(++pileTick%15===0))renderPile();return}
+    hangPos=null;(S.mode==='kinh'?sceneKinh:S.mode==='nhac'?sceneNhac:sceneCafe)(slots,N,rn);placeYT();if(rn&&(++pileTick%15===0))renderPile();return}
   // giỏ
   const bw=Math.min(W*.64,300),bh=Math.min(H*.48,130),bot=H-6,rim=bot-bh,bx=(W-bw)/2,bb=bw*.78,cx=W/2;
   const xAt=(y,side)=>{const f=(y-rim)/bh,half=bw/2+(bb/2-bw/2)*f;return cx+side*half};
@@ -1299,11 +1303,11 @@ $('pSkip').onclick=()=>{nextPhase(false);save();render()};
 /* nhạc YouTube: chạy khi đồng hồ tập trung đang chạy, dừng khi tạm dừng/nghỉ/hết giờ. Trang xem trong Claude chặn YouTube nên chỉ chạy trên link GitHub. */
 var YT_ID='suoo5_h3KWU',canYT=/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 var ytP=null,ytLoading=false,ytOn=false;
-function ytLoad(){if(ytLoading||!canYT)return;ytLoading=true;
-  window.onYouTubeIframeAPIReady=()=>{ytP=new YT.Player('yt',{width:200,height:113,videoId:musId(),playerVars:{controls:0,playsinline:1},events:{onReady:()=>{ytOn=false;music()},onStateChange:e=>{if(e.data===0&&ytOn){ytP.seekTo(0);ytP.playVideo()}}}})}; // hết bài thì phát lại
+function ytLoad(){if(ytLoading||!canYT)return;ytLoading=true;$('pile').prepend($('yt')); // đặt khung video trong cảnh, chưa tạo iframe nên không bị tải lại
+  window.onYouTubeIframeAPIReady=()=>{ytP=new YT.Player('yt',{width:200,height:113,videoId:musId(),playerVars:{controls:0,playsinline:1,rel:0,modestbranding:1,iv_load_policy:3,disablekb:1},events:{onReady:()=>{ytOn=false;music()},onStateChange:e=>{if(e.data===0&&ytOn){ytP.seekTo(0);ytP.playVideo()}}}})}; // hết bài thì phát lại
   const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.append(sc)}
 function music(force){const run=!S.musicOff&&!!S.pomo.endsAt&&S.pomo.phase==='work',k=S.amb||'yt';
-  if(ytP&&ytP.playVideo){const want=run&&k==='yt';if(want!==ytOn){ytOn=want;try{want?ytP.playVideo():ytP.pauseVideo()}catch(e){}}}
+  if(ytP&&ytP.playVideo){const want=run&&k==='yt';if(want!==ytOn){ytOn=want;try{want?ytP.playVideo():ytP.pauseVideo()}catch(e){}S.mode==='nhac'?setTimeout(renderPile):placeYT()}}
   if(ambPreview&&!run)return;ambPreview=false;const a=run&&k!=='yt'?k:null;if(a!==ambKind){a?ambStart(a):ambStop()}}
 /* không gian âm thanh tự tạo bằng Web Audio: tụng kinh (mõ + chuông + ngân trầm) và quán cà phê */
 var amb=null,ambKind=null,noiseBuf=null;
