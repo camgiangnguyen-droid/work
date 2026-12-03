@@ -314,6 +314,9 @@ header{position:relative;padding-right:max(calc(3vw + 52px),66px)}
 .hsb{font-style:normal;font-size:12px;font-weight:700;padding:2px 7px;border-radius:999px;margin-right:6px}.hsb.h3{background:#e3f3e8;color:#2e7d4f}.hsb.h2{background:#fdf1d9;color:#a86a00}.hsb.h1{background:#fde4e1;color:#c0392b}
 .tmrt{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;font-size:13px;color:var(--mute)}.tmrt span{margin-right:4px}
 .menu .tmrt button{width:auto;min-height:30px;padding:0 7px;flex:1;justify-content:center;border:1px solid var(--line);border-radius:999px;font-size:12.5px;background:var(--card)}.menu .tmrt button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pill.tgp{gap:4px;flex-wrap:wrap;height:auto;padding-top:3px;padding-bottom:3px}.pill.tgp .tg{font-size:12.5px;line-height:1.5;padding:1px 9px;border-radius:999px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ytBar{position:absolute;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);z-index:2}#ytBar[hidden]{display:none}
+#ytSk{flex:1;min-width:0;accent-color:var(--acc);height:20px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -381,7 +384,7 @@ header{position:relative;padding-right:max(calc(3vw + 52px),66px)}
   </div>
   <div class="bask"><div class="bh"><span>Hôm nay: <b id="tD">0</b></span><b id="tW" hidden></b>
    <div class="seg mseg" id="mSeg" role="group" aria-label="Chế độ"><button data-m="pomo" title="Pomodoro — giỏ cà chua" aria-label="Pomodoro"><svg viewBox="-50 -56 100 106"><use href="#tom" class="tm" x="-50" y="-56" width="100" height="106"/></svg></button><button data-m="kinh" title="Tụng kinh — thầy gõ mõ, chuỗi hạt" aria-label="Tụng kinh"><svg viewBox="-50 -56 100 106"><use href="#lotus" x="-50" y="-56" width="100" height="106"/></svg></button><button data-m="cafe" title="Quán cà phê — kệ ly" aria-label="Quán cà phê"><svg viewBox="-50 -56 100 106"><use href="#cup" x="-50" y="-56" width="100" height="106"/></svg></button><button data-m="nhac" title="Nhạc — ảnh video YouTube đang phát" aria-label="Nhạc YouTube"><svg viewBox="-50 -56 100 106"><use href="#disc" x="-50" y="-56" width="100" height="106"/></svg></button></div></div>
-    <div class="pile" id="pile"><svg id="psv" aria-hidden="true"></svg><p id="pEmpty">Chạy đủ một lượt tập trung để hái quả cà chua đầu tiên</p></div></div>
+    <div class="pile" id="pile"><svg id="psv" aria-hidden="true"></svg><div id="ytBar" hidden><span id="ytTm" class="num">0:00</span><input type="range" id="ytSk" min="0" max="100" step="1" value="0" aria-label="Tua nhạc"><span id="ytDu" class="num">0:00</span></div><p id="pEmpty">Chạy đủ một lượt tập trung để hái quả cà chua đầu tiên</p></div></div>
   <div class="cfg" id="cfg" hidden>
     <div class="cr"><label class="sw"><input type="checkbox" id="pOn"> Pomodoro</label><label class="sw"><input type="checkbox" id="pSnd"> Chuông khi hết giờ</label></div>
     <div class="cr"><span class="ck2">Đồng hồ</span><div class="seg" id="upSeg" role="group" aria-label="Kiểu đồng hồ"><button type="button" data-up="0">⏳ Đếm lùi</button><button type="button" data-up="1">⏱ Đếm lên</button></div><span style="font-size:13px;color:var(--mute)" id="upHint"></span></div>
@@ -655,11 +658,10 @@ function card(t){
   const times=t.startAt?`<div class="times">${clockT(t.startAt)}${dayTs(t.startAt)} → ${done?clockT(t.endAt)+dayTs(t.endAt):'đang làm'}${over?` · <span class="ov">vượt ${dur2(sp-est)}</span>`:''}</div>`:'';
   return `<article class="card u${t.urg} ${t.status}${run?' run':''}" draggable="true" data-id="${esc(t.id)}">
   <div class="top"><h3>${esc(t.title)}</h3></div>
-  ${(t.tags||[]).length?`<div class="tags">${tagChips(t.tags)}</div>`:''}
   ${t.startAt||sp?`<div class="meter${over?' over':''}"><i style="width:${pct}%"></i></div>`:''}
   <div class="pills">${timer}<button class="pill" data-a="est" title="Ước lượng">${IC.glass}<span class="num">${+t.est?fmtH(t.est):'—'}</span></button>
    <button class="pill${done?' ok':''}" data-a="${done?'reopen':'end'}" title="${done?'Mở lại':'Hoàn thành (End)'}">${IC.check}${done?'<span>Xong</span>':''}</button>
-   <button class="pill" data-a="tag" title="Tag">${IC.tag}</button><button class="pill" data-a="edit" title="Sửa">${IC.pen}</button><button class="pill stp s-${stOf(t)}" data-a="st" title="Đổi trạng thái"><i></i><span>${STN[stOf(t)]}</span></button>${tc(t)}</div>
+   <button class="pill tgp${(t.tags||[]).length?' has':''}" data-a="tag" title="Tag">${IC.tag}${tagChips(t.tags)}</button><button class="pill" data-a="edit" title="Sửa">${IC.pen}</button><button class="pill stp s-${stOf(t)}" data-a="st" title="Đổi trạng thái"><i></i><span>${STN[stOf(t)]}</span></button>${tc(t)}</div>
 
  </article>`;
 }
@@ -885,9 +887,9 @@ function sceneNhac(slots,N,run){
   // ảnh thumbnail của video YouTube đang chọn + hàng đĩa nhạc = các lượt tập trung hôm nay
   const sv=$('psv'),W=sv.clientWidth||400,H=sv.clientHeight||250,id=musId();
   const n=Math.max(slots.length,1),per=Math.max(1,Math.min(n,Math.floor((W-24)/22))),dr=Math.min(10,(W-24)/per/2.4),rows=Math.ceil(n/per);
-  const tw=Math.min(W-32,(H-30-rows*dr*2.5)*16/9),th=tw*9/16,tx=(W-tw)/2,ty=10;
+  const bar=canYT?30:0,tw=Math.min(W-32,(H-30-bar-rows*dr*2.5)*16/9),th=tw*9/16,tx=(W-tw)/2,ty=10;
   let discs='';const cur=slots.findIndex(c=>c.ghost||c.part);
-  slots.forEach((c,i)=>{const row=Math.floor(i/per),col=i%per,cnt=Math.min(per,slots.length-row*per),x=W/2+(col-(cnt-1)/2)*dr*2.4,y=ty+th+dr+10+row*dr*2.5;
+  slots.forEach((c,i)=>{const row=Math.floor(i/per),col=i%per,cnt=Math.min(per,slots.length-row*per),x=W/2+(col-(cnt-1)/2)*dr*2.4,y=ty+th+bar+dr+10+row*dr*2.5;
     if(c.ghost){discs+=`<circle cx="${x}" cy="${y}" r="${dr}" fill="none" stroke="#7c6f8a" stroke-width="1.3" stroke-dasharray="3 2"${run&&i===cur?' class="glowb"':''}/>`;return}
     const f=c.rate?c.rate/100:1,cid='nd'+i;
     discs+=`<g>${c.rate||c.hs?`<title>${c.part?'Đang làm dở':'Hiệu suất '+(c.hs||c.rate)+'%'}</title>`:''}<circle cx="${x}" cy="${y}" r="${dr}" fill="none" stroke="#7c6f8a" stroke-width="1.2" stroke-dasharray="3 2"/><clipPath id="${cid}"><rect x="${x-dr-1}" y="${y+dr-2*dr*f}" width="${dr*2+2}" height="${dr*2+2}"/></clipPath><g clip-path="url(#${cid})"><circle cx="${x}" cy="${y}" r="${dr}" fill="#1f1d24"/><circle cx="${x}" cy="${y}" r="${dr*.38}" fill="${c.g?'#e0a526':'#e0603a'}"/></g></g>`});
@@ -903,7 +905,16 @@ function sceneNhac(slots,N,run){
   const im=$('ytTh');if(im)im.addEventListener('error',()=>im.remove());placeYT();
 }
 var ytR=null;
-function placeYT(){const f=ytP&&ytP.getIframe&&ytP.getIframe();if(!f)return;const on=S.mode==='nhac'&&ytOn&&ytR;
+// thanh tua nhạc dưới video: kéo để nhảy tới đoạn muốn nghe
+const mss=x=>{x=Math.max(0,Math.floor(x||0));const h=Math.floor(x/3600),m=Math.floor(x/60)%60,z=n=>String(n).padStart(2,'0');return (h?h+':'+z(m):m)+':'+z(x%60)};
+var ytDrag=false;
+function ytBarUI(){const b=$('ytBar');if(!b)return;const ok=S.mode==='nhac'&&ytR&&ytP&&ytP.getDuration;b.hidden=!ok;if(!ok)return;
+  Object.assign(b.style,{left:ytR.tx+'px',top:(ytR.ty+ytR.th+4)+'px',width:ytR.tw+'px'});
+  let d=0,c=0;try{d=ytP.getDuration()||0;c=ytP.getCurrentTime()||0}catch(e){}
+  const k=$('ytSk');k.max=Math.max(1,Math.floor(d));if(!ytDrag)k.value=Math.floor(c);$('ytTm').textContent=mss(ytDrag?+k.value:c);$('ytDu').textContent=d?mss(d):'--:--'}
+$('ytSk').addEventListener('input',()=>{ytDrag=true;$('ytTm').textContent=mss(+$('ytSk').value)});
+$('ytSk').addEventListener('change',()=>{ytDrag=false;const v=+$('ytSk').value;if(ytP&&ytP.seekTo){try{ytP.seekTo(v,true);if(!ytOn)setTimeout(()=>{try{ytP.pauseVideo()}catch(e){}},300)}catch(e){}}S.musicT=v;save();ytBarUI()});
+function placeYT(){ytBarUI();const f=ytP&&ytP.getIframe&&ytP.getIframe();if(!f)return;const on=S.mode==='nhac'&&ytOn&&ytR;
   if(on){if(f.parentNode!==$('pile'))return;Object.assign(f.style,{left:ytR.tx+'px',top:ytR.ty+'px',width:ytR.tw+'px',height:ytR.th+'px'})}else f.style.left='-9999px'}
 function chibi(x,y,k,o){ // người ngồi sau laptop, nhìn thẳng. o={hair,shirt,skin,long,typing,paper,cup,sip,nod,d}
   const hair=o.hair||'#3b2a22',shirt=o.shirt||'#e9a15b',sk=o.skin||'#f2c9a0',d=`style="--d:${o.d||0}s"`;
@@ -1059,7 +1070,7 @@ const pro=new ResizeObserver(()=>renderPile());pro.observe($('pile'));
 setInterval(()=>{
   const p=S.pomo;
   if(p.on&&p.endsAt&&now()>=p.endsAt){const was=p.phase,r2=nextPhase(true);if(r2==='cont'){askNext(true);ring('Hết giờ — làm tiếp?');save();render();return}if(was==='work')askNext();ring(was==='work'?'Hết giờ tập trung — nghỉ thôi':'Hết giờ nghỉ — quay lại làm');save();render();return}
-  upTick();if(p.on)renderPomo();
+  upTick();if(p.on)renderPomo();if(S.mode==='nhac')ytBarUI();
   const run=S.tasks.find(t=>t.runFrom);
   growHang();
   if(run){const el=document.querySelector(`.card[data-id="${CSS.escape(run.id)}"]`);
@@ -1304,10 +1315,10 @@ $('pSkip').onclick=()=>{nextPhase(false);save();render()};
 var YT_ID='suoo5_h3KWU',canYT=/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 var ytP=null,ytLoading=false,ytOn=false;
 function ytLoad(){if(ytLoading||!canYT)return;ytLoading=true;$('pile').prepend($('yt')); // đặt khung video trong cảnh, chưa tạo iframe nên không bị tải lại
-  window.onYouTubeIframeAPIReady=()=>{ytP=new YT.Player('yt',{width:200,height:113,videoId:musId(),playerVars:{controls:0,playsinline:1,rel:0,modestbranding:1,iv_load_policy:3,disablekb:1},events:{onReady:()=>{ytOn=false;music()},onStateChange:e=>{if(e.data===0&&ytOn){ytP.seekTo(0);ytP.playVideo()}}}})}; // hết bài thì phát lại
+  window.onYouTubeIframeAPIReady=()=>{ytP=new YT.Player('yt',{width:200,height:113,videoId:musId(),playerVars:{controls:0,playsinline:1,rel:0,modestbranding:1,iv_load_policy:3,disablekb:1},events:{onReady:()=>{ytOn=false;if(S.musicT>5)try{ytP.cueVideoById({videoId:musId(),startSeconds:S.musicT})}catch(e){}music();placeYT()},onStateChange:e=>{if(e.data===0&&ytOn){ytP.seekTo(0);ytP.playVideo()}}}})}; // hết bài thì phát lại
   const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.append(sc)}
 function music(force){const run=!S.musicOff&&!!S.pomo.endsAt&&S.pomo.phase==='work',k=S.amb||'yt';
-  if(ytP&&ytP.playVideo){const want=run&&k==='yt';if(want!==ytOn){ytOn=want;try{want?ytP.playVideo():ytP.pauseVideo()}catch(e){}S.mode==='nhac'?setTimeout(renderPile):placeYT()}}
+  if(ytP&&ytP.playVideo){const want=run&&k==='yt';if(want!==ytOn){ytOn=want;try{if(want)ytP.playVideo();else{ytP.pauseVideo();S.musicT=Math.floor(ytP.getCurrentTime()||0)}}catch(e){}S.mode==='nhac'?setTimeout(renderPile):placeYT()}}
   if(ambPreview&&!run)return;ambPreview=false;const a=run&&k!=='yt'?k:null;if(a!==ambKind){a?ambStart(a):ambStop()}}
 /* không gian âm thanh tự tạo bằng Web Audio: tụng kinh (mõ + chuông + ngân trầm) và quán cà phê */
 var amb=null,ambKind=null,noiseBuf=null;
@@ -1366,8 +1377,8 @@ ambUI();
 function musId(){return S.musicId||YT_ID}
 function ytIdOf(u){u=String(u||'').trim();if(/^[\w-]{11}$/.test(u))return u;const m=u.match(/(?:[?&]v=|youtu\.be\/|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:null}
 function musMsg(t){$('cMusM').textContent=t||(S.musicId?'Đang dùng nhạc bạn chọn':'Đang dùng nhạc mặc định')}
-function setMusic(id){S.musicId=id;save();musMsg();if(S.mode==='nhac')setTimeout(renderPile);if(ytP&&ytP.cueVideoById){ytOn&&ytP.loadVideoById?ytP.loadVideoById(musId()):ytP.cueVideoById(musId())}}
-$('cMusB').onclick=()=>{const id=ytIdOf($('cMus').value);if(!id){musMsg('Link chưa đúng — cần link video YouTube, vd youtube.com/watch?v=…');return}$('cMus').value='';setMusic(id);ytLoad()};
+function setMusic(id,t){S.musicId=id;S.musicT=t||0;save();musMsg();if(S.mode==='nhac')setTimeout(renderPile);if(ytP&&ytP.cueVideoById){ytOn&&ytP.loadVideoById?ytP.loadVideoById({videoId:musId(),startSeconds:S.musicT||0}):ytP.cueVideoById({videoId:musId(),startSeconds:S.musicT||0})}}
+$('cMusB').onclick=()=>{const id=ytIdOf($('cMus').value);if(!id){musMsg('Link chưa đúng — cần link video YouTube, vd youtube.com/watch?v=…');return}const tm=$('cMus').value.match(/[?&#]t=(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?(?![\w])/);$('cMus').value='';setMusic(id,tm?(+tm[1]||0)*3600+(+tm[2]||0)*60+(+tm[3]||0):0);ytLoad()};
 $('cMus').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('cMusB').click()}};
 $('cMusR').onclick=()=>{setMusic(null)};
 musMsg();
