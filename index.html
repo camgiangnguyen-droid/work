@@ -623,6 +623,16 @@ body.stats-view :is(#vSeg,#searchTask,#stats,#note,#bk){display:none}
 @media(max-width:760px){.journal-layout{grid-template-columns:1fr}}
 @media(max-width:520px){:root{--work-sidebar:62px}.work-nav{left:4px;width:50px;padding:3px;border-radius:12px}.work-nav button{font-size:10px}.journal-panel{padding:10px}.journal-grid{gap:2px}.journal-date{min-height:34px}}
 </style>
+<style>
+.subcard.sub-running,.subc.run,.pkci.sub-running{
+  background:light-dark(#fff0ed,#442723);
+  border-color:light-dark(#dc7566,#e58a7d);
+  box-shadow:inset 3px 0 0 light-dark(#bd3f30,#ff9d8e);
+}
+.subc.run .stx,.pkci.sub-running input[data-cke]{font-weight:700}
+.task-sessions{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.task-sessions button{font-size:12px;padding:3px 6px}
+</style>
 </head>
 <body>
 <nav class="work-nav" aria-label="Menu chính"><button type="button" data-work-view="task"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 8v8m6-8v5"/></svg>Quản lý task</button><button type="button" data-work-view="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8v-6"/></svg>Thống kê</button><button type="button" data-work-view="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 6h4"/></svg>Nhật ký</button></nav>
@@ -1072,15 +1082,52 @@ function activeDayRange(){
 function dayRangeMatch(t,[from,to]=activeDayRange()){
   return !from&&!to||!!t.date&&(!from||t.date>=from)&&(!to||t.date<=to);
 }
+const taskCode=value=>String(value||'').trim().toUpperCase();
+function groupTaskCards(tasks){
+  const groups=new Map();
+  for(const task of tasks){
+    const key=taskCode(task.key)||task.id;
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(task);
+  }
+  return [...groups.values()].map(entries=>({
+    entries,task:entries.find(t=>t.runFrom)||entries.find(t=>t.status!=='done'&&t.date===iso(new Date()))
+      ||entries.find(t=>t.status!=='done')||entries[0]
+  }));
+}
+function renderTaskCard({task,entries}){
+  if(entries.length===1)return card(task);
+  const extra=entries.map(t=>`<button type="button" data-task-session="${esc(t.id)}" title="${esc(STN[stOf(t)]||'')}" aria-label="${esc((t.date?dLbl(t.date):'Chưa xếp')+' · '+dur2(spent(t)))}">${t.date?dLbl(t.date):'Chưa xếp'} · ${dur2(spent(t))}</button>`).join('');
+  const parent=card0(task).replace('</article>',`<div class="task-sessions">${extra}</div></article>`);
+  const subtasks=entries.flatMap(t=>(t.chk||[]).map((x,i)=>
+    `<article class="card subcard${t.runFrom&&t.cur===i?' sub-running':''}" data-id="${esc(t.id)}"><div class="subl solo">${subHTML(t,x,i)}</div></article>`
+  )).join('');
+  const showSubtasks=S.subMode==='sep'||S.subMode==='exp'||(S.subOpen||{})[task.id]||entries.some(t=>t.runFrom&&t.cur!=null);
+  return parent+(subtasks&&showSubtasks?`<div class="subw">${subtasks}</div>`:'');
+}
+function validateNewTask(input){
+  const value=input.value.trim();
+  if(!value)return null;
+  const typed=/^\[?([A-Z][A-Z0-9]*-\d+[A-Z]*)\]?(?:\s*[:–—|]\s*|\s+|$)(.*)$/i.exec(value);
+  const key=typed?taskCode(typed[1]):'';
+  const title=typed?(typed[2].trim()||key):value;
+  const existing=S.tasks.find(t=>key?taskCode(t.key)===key:normalizeTaskSearch(t.title)===normalizeTaskSearch(title));
+  if(!existing)return {title,...(key?{key}:{})};
+  input.setCustomValidity('Task '+(existing.key||existing.title)+' đã tồn tại.');
+  input.reportValidity();
+  input.setCustomValidity('');
+  return null;
+}
 function dayCols(){
   const range=activeDayRange();
   const ts=S.tasks.filter(t=>dayRangeMatch(t,range)&&pass(t)).sort((a,b)=>(!!b.runFrom-!!a.runFrom)||order(a,b));
+  const grouped=groupTaskCards(ts);
   const ico=st=>st==='todo'?'<i class="d0"></i>':st==='doing'?'<i class="d1"></i>':st==='review'?'<i class="d3"></i>':st==='handoff'?'<i class="d4"></i>':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="M7 12.5l3.2 3 6.5-6.5" stroke="#2e8b57" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const FD=S.dfold||{};
-  return todoCol(ts)+STS.map(([st,name,cl])=>{const list=ts.filter(t=>(t.runFrom?'doing':t.status==='doing'&&!t.runFrom?'doing':t.status)===st);
+  return todoCol(ts)+STS.map(([st,name,cl])=>{const list=grouped.filter(({task})=>(task.runFrom?'doing':task.status)===st);
     if(FD[st])return `<section class="col dcol dfold ${cl}" data-st="${st}" data-dopen="${st}" role="button" tabindex="0" title="Mở cột ${name}"><span class="sth">${ico(st)}${name}</span><span class="num stn">${list.length}</span></section>`;
     return `<section class="col dcol ${cl}" data-st="${st}"><div class="chs"><div class="ch"><h2><span class="sth">${st==='todo'?'<i class="d0"></i>':st==='doing'?'<i class="d1"></i>':st==='review'?'<i class="d3"></i>':st==='handoff'?'<i class="d4"></i>':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="M7 12.5l3.2 3 6.5-6.5" stroke="#2e8b57" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'}${name}</span><span class="num stn">${list.length}</span></h2><button class="fold" data-dfold="${st}" aria-label="Thu gọn cột ${name}" title="Thu gọn"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
-     </div><div class="column-body"><div class="list">${list.map(card).join('')}</div>
+     </div><div class="column-body"><div class="list">${list.map(renderTaskCard).join('')}</div>
      <form class="add" data-st="${st}"><input name="t" placeholder="+ Thêm task" aria-label="Thêm task ${name}" autocomplete="off"><button class="pri">Thêm</button></form></div></section>`}).join('')}
 const subSt=(t,x,i)=>x.d?'done':(x.st&&x.st!=='done'?x.st:((t.runFrom&&t.cur===i)||x.s?'doing':'todo'));
 function subHTML(t,x,i){const on=!!t.runFrom&&t.cur===i,sp=(x.s||0)+(on?now()-t.runFrom:0),st=subSt(t,x,i),w=qW()*60e3,nd=Math.floor(sp/w+1e-9),ne=x.e?Math.ceil(x.e*3600e3/w-1e-9):0;
@@ -1098,7 +1145,7 @@ function keyCol(t){const tg=(S.tags||[]).find(x=>x.id===(t.tags||[])[0]);if(tg)r
 var subStT=null;
 function card(t){const h=card0(t),C=t.chk||[];if(!C.length)return h;const sm=S.subMode||'col',sep=sm==='sep',open=sep||sm==='exp'||(S.subOpen||{})[t.id];if(!open)return h;
   // subtask là card riêng, thụt vào dưới card cha (kiểu ClickUp); chế độ Tách riêng thì ghi thêm tên task cha
-  return (sep?'':h)+`<div class="subw${sep?' sep':''}">`+C.map((x,i)=>`<article class="card subcard" data-id="${esc(t.id)}" style="--kc:${keyCol(t)}">${sep?`<span class="subof">${t.key?esc(t.key)+' · ':''}${esc(t.title)}</span>`:''}<div class="subl solo">${subHTML(t,x,i)}</div></article>`).join('')+`</div>`}
+  return (sep?'':h)+`<div class="subw${sep?' sep':''}">`+C.map((x,i)=>`<article class="card subcard${t.runFrom&&t.cur===i?' sub-running':''}" data-id="${esc(t.id)}" style="--kc:${keyCol(t)}">${sep?`<span class="subof">${t.key?esc(t.key)+' · ':''}${esc(t.title)}</span>`:''}<div class="subl solo">${subHTML(t,x,i)}</div></article>`).join('')+`</div>`}
 const priorityOptions=[3,2,1,0,-1];
 const priorityName=level=>level===-1?'Bỏ ưu tiên':URG[level];
 const prioritySelect=level=>priorityOptions.map(value=>`<option value="${value}"${value===level?' selected':''}>${priorityName(value)}</option>`).join('');
@@ -1330,9 +1377,9 @@ function renderCal(){
    return `<div class="ct${t.status==='done'?' done':''}${t.runFrom?' run':''}${dg?' dg':''}" draggable="true" data-id="${esc(t.id)}" title="${esc(t.title)}${dg&&+t.est?' — đã làm '+Math.round(pc*100)+'%':''} — bấm để mở" style="${tc0?`--tc:${tc0};`:''}${dg?`--pc:${(pc*100).toFixed(1)}%`:''}"><span>${esc(t.title)}</span><span class="num">${dg&&+t.est?Math.round(pc*100)+'% · ':''}${+t.est?fmtH(t.est):''}</span></div>`};
   const cell=d=>{
     const k=iso(d),scheduled=S.tasks.filter(t=>t.date===k&&inWs(t));
-    const ts=scheduled.filter(pass).sort(order),h=scheduled.reduce((x,t)=>x+(+t.est||0),0),we=d.getDay()%6===0;
+    const ts=groupTaskCards(scheduled.filter(pass).sort(order)),h=scheduled.reduce((x,t)=>x+(+t.est||0),0),we=d.getDay()%6===0;
     const complete=scheduled.length>0&&scheduled.every(t=>t.status==='done');
-    return `<div class="cc${we?' we':''}${k<td?' past':''}${complete?' day-complete':''}${k===td?' today':''}" data-date="${k}"${k===td?' aria-current="date"':''}><div class="cch"><b>${d.getDate()}${d.getDate()===1||d===days[0]?'/'+(d.getMonth()+1):''}</b>${k===td?'<span class="cal-today-label">Hôm nay</span>':''}${h?`<span class="num${h>c?' hi':''}">${fmtH(h)}/${fmtH(c)}</span>`:''}<button type="button" class="cal-add" data-cal-add="${k}" aria-label="Thêm task ngày ${k}">+</button></div>${ts.map(t=>chip(t)+(t.chk||[]).map((x,i)=>`<button type="button" class="ct cal-sub${x.d||t.status==='done'?' done':''}" draggable="true" data-cal-sub="${esc(t.id)}:${i}" data-id="${esc(t.id)}" style="--tc:${keyCol(t)}" title="${esc(t.title)}"><span>${esc(x.t)}</span>${x.e?`<span class="num">${fmtH(x.e)}</span>`:''}</button>`).join('')).join('')}</div>`};
+    return `<div class="cc${we?' we':''}${k<td?' past':''}${complete?' day-complete':''}${k===td?' today':''}" data-date="${k}"${k===td?' aria-current="date"':''}><div class="cch"><b>${d.getDate()}${d.getDate()===1||d===days[0]?'/'+(d.getMonth()+1):''}</b>${k===td?'<span class="cal-today-label">Hôm nay</span>':''}${h?`<span class="num${h>c?' hi':''}">${fmtH(h)}/${fmtH(c)}</span>`:''}<button type="button" class="cal-add" data-cal-add="${k}" aria-label="Thêm task ngày ${k}">+</button></div>${ts.map(({task,entries})=>chip(task)+entries.map(t=>(t.chk||[]).map((x,i)=>`<button type="button" class="ct cal-sub${x.d||t.status==='done'?' done':''}" draggable="true" data-cal-sub="${esc(t.id)}:${i}" data-id="${esc(t.id)}" style="--tc:${keyCol(t)}" title="${esc(t.title)}"><span>${esc(x.t)}</span>${x.e?`<span class="num">${fmtH(x.e)}</span>`:''}</button>`).join('')).join('')).join('')}</div>`};
   const back=S.tasks.filter(t=>!t.date&&pass(t)),late=S.tasks.filter(t=>t.date&&t.date<td&&t.status!=='done');
   const bl=(t,l)=>`<div class="bl${l?' late':''}" draggable="true" data-key="${esc(t.title.trim().toLowerCase())}" data-id="${esc(t.id)}"><span>${esc(t.title)}</span><span class="num">${l?pd(t.date).getDate()+'/'+(pd(t.date).getMonth()+1):(+t.est?fmtH(t.est):'')}</span></div>`;
   $('cal').classList.toggle('ctmin',!!S.ctf);$('cal').innerHTML=`${calTodo(days,td)}
@@ -1345,7 +1392,8 @@ function dedupeKeys(){const lg=new Set((S.log||[]).map(l=>l.task)),n0=S.tasks.le
   const drop=new Set();for(const k in grp){const g=grp[k];if(g.length<2)continue;const keep=g.find(busy)||g.find(t=>t.key)||g[0];g.forEach(t=>{if(t!==keep&&!busy(t)&&!t.runFrom)drop.add(t)})}
   if(drop.size){S.tasks=S.tasks.filter(t=>!drop.has(t));touch();setTimeout(save)}} // gộp các bản 'Chưa xếp' bị nhập trùng // dọn task chưa xếp bị nhập trùng mã
 function ensureKeys(){const g={};for(const t of S.tasks){const k=t.title.trim().toLowerCase();if(t.key&&!g[k])g[k]=t.key}
-  let n=S.keySeq||0;for(const t of S.tasks){if(t.key)continue;const k=t.title.trim().toLowerCase();if(!g[k])g[k]='T-'+(++n);t.key=g[k]}S.keySeq=n}
+  const used=new Set(S.tasks.map(t=>taskCode(t.key)).filter(Boolean));
+  let n=S.keySeq||0;for(const t of S.tasks){if(t.key)continue;const k=t.title.trim().toLowerCase();if(!g[k]){do{g[k]='T-'+(++n)}while(used.has(g[k]));used.add(g[k])}t.key=g[k]}S.keySeq=n}
 function columnScrollKey(col){
   return col.hasAttribute('data-st')?'status:'+col.dataset.st:
     col.classList.contains('todo')?'todo':'day:'+col.dataset.day;
@@ -1356,9 +1404,10 @@ function render(){
   const mon=viewMon(),ti=todayIdx();
   const board=$('board'),scrollLeft=board.scrollLeft;
   const scrollPositions=new Map([...board.querySelectorAll(':scope > .col')].map(col=>[columnScrollKey(col),col.querySelector('.column-body')?.scrollTop||0]));
+  const weeklyGroups=groupTaskCards(S.tasks.filter(t=>t.day>=0&&pass(t)).sort(order));
   board.innerHTML=todoCol()+DAYS.map((d,i)=>{
     const dt=new Date(mon);dt.setDate(mon.getDate()+i);
-    const ts=S.tasks.filter(t=>t.day===i).sort(order),vis=ts.filter(pass);
+    const ts=S.tasks.filter(t=>t.day===i).sort(order),vis=weeklyGroups.filter(group=>group.task.day===i);
     const load=ts.reduce((a,t)=>a+(+t.est||0),0);
     if(i===6&&S.fold?.[5]&&S.fold?.[6])return '';
     if(i===5&&S.fold?.[5]&&S.fold?.[6])return `<section class="weekend-fold"><b>Cuối tuần</b>${[5,6].map(j=>`<button type="button" class="col" data-open="${j}" data-day="${j}">${DAYS[j]}</button>`).join('')}</section>`;
@@ -1370,7 +1419,7 @@ function render(){
      <div class="chs"><div class="ch"><h2>${d}</h2><span class="num dt">${dt.getDate()}/${dt.getMonth()+1}${i===ti?' · Hôm nay':''}</span><button class="fold" data-menu="${i}" aria-label="Tuỳ chọn cột" title="Tuỳ chọn"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button><button class="fold" data-fold="${i}" aria-label="Thu gọn ${d}" title="Thu gọn"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
      <div class="load${load>cap()?' hi':''}"><i style="width:${Math.min(100,load/cap()*100)}%"></i></div>
      <div class="lt"><span class="num">${fmtH(load)}</span> / ${cap()}h ước lượng · ${ts.length} task</div>
-     </div><div class="column-body"><div class="list">${vis.map(card).join('')||(ts.length?'<p class="empty">Không có task khớp bộ lọc</p>':'<p class="empty">Chưa có task — kéo vào đây hoặc thêm bên dưới</p>')}</div>
+     </div><div class="column-body"><div class="list">${vis.map(renderTaskCard).join('')||(ts.length?'<p class="empty">Không có task khớp bộ lọc</p>':'<p class="empty">Chưa có task — kéo vào đây hoặc thêm bên dưới</p>')}</div>
      <form class="add" data-day="${i}"><input name="t" placeholder="+ Thêm task" aria-label="Tên task ${d}" autocomplete="off"><button class="pri">Thêm vào ${d}</button></form>
     </div></section>`}).join('');
   if(S.view==='day')board.innerHTML=dayCols();board.classList.toggle('dayb',S.view==='day');
@@ -1690,6 +1739,7 @@ setInterval(()=>{
 /* ---- events ---- */
 const touch=()=>{S.sample=false};
 $('board').addEventListener('click',e=>{
+  const session=e.target.closest('[data-task-session]');if(session){openPeek(T(session.dataset.taskSession));return}
   const priority=e.target.closest('[data-priority-id]');
   if(priority){openPriority(priority);return}
 
@@ -1728,8 +1778,8 @@ $('board').addEventListener('click',e=>{
 });
 $('board').addEventListener('keydown',e=>{const op=e.target.closest('[data-open]');if(op&&(e.key==='Enter'||e.key===' ')){e.preventDefault();op.click()}});
 $('board').addEventListener('submit',e=>{
-  e.preventDefault();const f=e.target,title=f.t.value.trim();if(!title)return;
-  {const nt={id:uid(),title,est:f.e?parseEst(f.e.value)||0:0,urg:1,day:-1,status:'todo',startAt:null,endAt:null,spent:0,runFrom:null,order:now()};
+  e.preventDefault();const f=e.target,fields=validateNewTask(f.t);if(!fields)return;
+  {const nt={id:uid(),...fields,est:f.e?parseEst(f.e.value)||0:0,urg:1,day:-1,status:'todo',startAt:null,endAt:null,spent:0,runFrom:null,order:now()};
    if(f.dataset.st){const [from,to]=activeDayRange(),today=iso(new Date());nt.date=from&&today<from?from:to&&today>to?to:today;nt.status=f.dataset.st;if(nt.status==='done'){nt.startAt=nt.endAt=now()}S.tasks.push(nt);syncDays()}else{setDay(nt,+f.dataset.day);S.tasks.push(nt)}}
   touch();save();render();
   const nf=document.querySelector(`.add[data-day="${f.dataset.day}"] input`);nf&&nf.focus();
@@ -1844,8 +1894,8 @@ $('cal').addEventListener('click',e=>{
   if(add){const cell=add.closest('.cc'),form=document.createElement('form');form.className='cal-quick';
     form.innerHTML='<input name="title" aria-label="Tên task" placeholder="Tên task" required><button>Lưu</button>';
     cell.querySelector('.cal-quick')?.remove();cell.querySelector('.cch').after(form);form.elements.title.focus();
-    form.onsubmit=ev=>{ev.preventDefault();const title=form.elements.title.value.trim();if(!title)return;
-      S.tasks.push({id:uid(),title,date:add.dataset.calAdd,est:0,urg:1,status:'todo',spent:0,order:now()});touch();save();render()};
+    form.onsubmit=ev=>{ev.preventDefault();const fields=validateNewTask(form.elements.title);if(!fields)return;
+      S.tasks.push({id:uid(),...fields,date:add.dataset.calAdd,est:0,urg:1,status:'todo',spent:0,order:now()});touch();save();render()};
     form.onkeydown=ev=>{if(ev.key==='Escape'){form.remove();add.focus()}};return
   }
   const cf=e.target.closest('[data-ctf]');if(cf){S.ctf=cf.dataset.ctf==='1';save();render();return}const cc=e.target.closest('[data-cid]');if(cc){const t=T(cc.dataset.cid);t&&openEdit(t);return}const bl=e.target.closest('.bl[data-id]');if(bl){const t=T(bl.dataset.id);t&&openEdit(t);return}
@@ -2276,7 +2326,7 @@ function peekProps(){const t=peekT&&T(peekT);if(!t){if(peekT)closePeek();return}
    const dn=items.filter(r=>r.x.d).length,ae=document.activeElement,kid=ae&&ae.closest&&ae.closest('#pkCk')?(ae.id==='ckNew'?'new':ae.dataset.cke||null):null;
    $('pkCkH').innerHTML=`Subtask ${items.length?`<span class="num">${dn}/${items.length}</span>`:''} <button type="button" id="pkCkFold" aria-expanded="${!subListFolded}">${subListFolded?'Mở rộng':'Thu gọn'}</button>`;
    $('pkCk').hidden=subListFolded;
-   $('pkCk').innerHTML=items.map(({x,i,o})=>{const id=o.id+':'+i;return `<div class="pkci${x.d?' d':''}${o===t?' cur':''}"><button class="cki${x.d?' d':''}" data-pck="${id}" aria-label="Tick"><i>${x.d?'✓':''}</i></button><input data-cke="${id}" value="${esc(x.t)}" aria-label="Việc"><label class="ckday"><span aria-hidden="true">${subDateLabel(o.date)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4m8-4v4"/></svg><input type="date" data-ckd="${id}" aria-label="Ngày subtask" value="${esc(o.date||'')}"></label>${drawerSubTimer(o,x,i,id)}<span class="ckesw" title="Ước lượng (vd 1h, 30m)">${IC.glass}<input class="ckest" data-ckes="${id}" value="${x.e?fmtH(x.e):''}" aria-label="Ước lượng subtask" autocomplete="off"></span><button class="pkcx" data-ckx="${id}" title="Xoá việc này" aria-label="Xoá">✕</button></div>`}).join('')+
+   $('pkCk').innerHTML=items.map(({x,i,o})=>{const id=o.id+':'+i;return `<div class="pkci${x.d?' d':''}${o===t?' cur':''}${o.runFrom&&o.cur===i?' sub-running':''}"><button class="cki${x.d?' d':''}" data-pck="${id}" aria-label="Tick"><i>${x.d?'✓':''}</i></button><input data-cke="${id}" value="${esc(x.t)}" aria-label="Việc"><label class="ckday"><span aria-hidden="true">${subDateLabel(o.date)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4m8-4v4"/></svg><input type="date" data-ckd="${id}" aria-label="Ngày subtask" value="${esc(o.date||'')}"></label>${drawerSubTimer(o,x,i,id)}<span class="ckesw" title="Ước lượng (vd 1h, 30m)">${IC.glass}<input class="ckest" data-ckes="${id}" value="${x.e?fmtH(x.e):''}" aria-label="Ước lượng subtask" autocomplete="off"></span><button class="pkcx" data-ckx="${id}" title="Xoá việc này" aria-label="Xoá">✕</button></div>`}).join('')+
      `<div class="pkci add"><span class="ckp">＋</span><input id="ckNew" placeholder="Tên subtask" autocomplete="off"></div>${items.length?'<p class="pkn">Muốn làm subtask vào ngày khác thì kéo subtask trên card sang cột ngày đó. Tick hết subtask thì task ngày này tự chuyển Hoàn thành.</p>':''}`;
    if(kid==='new')$('ckNew').focus();else if(kid){const x=$('pkCk').querySelector(`[data-cke="${kid}"]`);x&&x.focus()}}
   $('pkP').innerHTML=
@@ -2365,7 +2415,9 @@ $('pkT').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$
 $('pkD').addEventListener('input',e=>{const t=T(peekT);if(!t)return;ckGroup(t).forEach(x=>x.desc=e.target.value);pkSave(false)});
 $('pkP').addEventListener('change',e=>{const t=T(peekT);if(!t)return;const id=e.target.id,v=e.target.value;
   if(id==='pkSt')setStatus(t,v);else if(id==='pkDt')t.date=v||null;else if(id==='pkDue')ckGroup(t).forEach(x=>x.deadline=v||null);else if(id==='pkU')t.urg=+v;
-  else if(id==='pkE')t.est=v.trim()?(parseEst(v)||t.est):0;else if(id==='pkL')t.url=v.trim()||undefined;else if(id==='pkK'){const nk=v.trim().toUpperCase(),old=t.title.trim().toLowerCase();if(nk)S.tasks.forEach(x=>{if(x.title.trim().toLowerCase()===old)x.key=nk})}
+  else if(id==='pkE')t.est=v.trim()?(parseEst(v)||t.est):0;else if(id==='pkL')t.url=v.trim()||undefined;else if(id==='pkK'){const nk=taskCode(v),group=ckGroup(t),other=keyTask(nk);
+    if(nk&&other&&!group.includes(other)){e.target.value=t.key||'';e.target.setCustomValidity('Mã '+nk+' đã thuộc về task khác.');e.target.reportValidity();e.target.setCustomValidity('');return}
+    if(nk)group.forEach(x=>{x.key=nk})}
   touch();save();render()});
 $('pkP').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const t=T(peekT);if(!t)return;
   if(b.dataset.a==='tag')openTagMenu(b,t.id);else if(b.dataset.a==='st')openStMenu(b,t.id);else openTime(b,t.id)});
@@ -2375,13 +2427,23 @@ var bulkCol=-1;
 const bulkParse=v=>v.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^[\[(]?\s*([A-Za-z][A-Za-z0-9]*)[\s_-]*(\d+[A-Za-z]*)\s*[\])]?\s*[-:–—|.]?\s*(.*)$/);
   if(m&&(m[3]||/^[\[(]/.test(l))){const key=(m[1]+'-'+m[2]).toUpperCase();return{key,title:m[3].trim()||key}}return{key:null,title:l.replace(/^[-*•]\s*/,'')}});
 var bulkCh={}; // lựa chọn khi trùng mã: keep (giữ task cũ, bỏ qua dòng) | rep (đổi tên task cũ theo dòng mới)
-const keyTask=k=>S.tasks.find(t=>t.key===k);
+const keyTask=k=>k?S.tasks.find(t=>taskCode(t.key)===taskCode(k)):undefined;
 const whereT=t=>t.date?dLbl(t.date):'Todo · chưa xếp';
-function bulkRows(){const L=bulkParse($('bkT').value),seen=new Set();return L.map(x=>{const r={...x};if(x.key){if(seen.has(x.key))r.dup=1;seen.add(x.key);const ex=keyTask(x.key);if(ex&&!r.dup){r.ex=ex;r.same=ex.title.trim().toLowerCase()===x.title.trim().toLowerCase()||x.title===x.key}}return r})}
+function bulkRows(){
+  const seen=new Set();
+  return bulkParse($('bkT').value).map(row=>{
+    const title=normalizeTaskSearch(row.title);
+    const identity=row.key?'code:'+row.key:'title:'+title;
+    const dup=seen.has(identity);
+    seen.add(identity);
+    const ex=dup?null:row.key?keyTask(row.key):S.tasks.find(t=>normalizeTaskSearch(t.title)===title);
+    return {...row,dup,ex,same:!!ex&&(normalizeTaskSearch(ex.title)===title||row.title===row.key)};
+  });
+}
 function bulkPrev(){const R=bulkRows();let add=0,cf=0;
-  $('bkP').innerHTML=R.map(x=>{if(x.dup)return `<div class="bw"><span class="tkey">${esc(x.key)}</span><span>${esc(x.title)}<em>Trùng mã với dòng phía trên — bỏ qua</em></span></div>`;
+  $('bkP').innerHTML=R.map(x=>{if(x.dup)return `<div class="bw"><span class="tkey">${esc(x.key)}</span><span>${esc(x.title)}<em>Trùng với dòng phía trên — bỏ qua</em></span></div>`;
     if(x.ex){cf++;const c=bulkCh[x.key]||'keep';if(c==='rep'&&!x.same)add+=0;
-      return `<div class="bw cf"><span class="tkey">${esc(x.key)}</span><span><b>Đã có task mã này:</b> “${esc(x.ex.title)}” (${whereT(x.ex)})${x.same?'<em>Cùng tên — sẽ bỏ qua, không tạo trùng</em>':`<select data-bk="${esc(x.key)}"><option value="keep"${c==='keep'?' selected':''}>Giữ nguyên task cũ, bỏ qua dòng này</option><option value="rep"${c==='rep'?' selected':''}>Đổi tên task cũ thành “${esc(x.title)}”</option></select>`}</span></div>`}
+      return `<div class="bw cf"><span class="tkey">${esc(x.key)}</span><span><b>Đã có task này:</b> “${esc(x.ex.title)}” (${whereT(x.ex)})${x.same?'<em>Cùng tên — sẽ bỏ qua, không tạo trùng</em>':`<select data-bk="${esc(x.key)}"><option value="keep"${c==='keep'?' selected':''}>Giữ nguyên task cũ, bỏ qua dòng này</option><option value="rep"${c==='rep'?' selected':''}>Đổi tên task cũ thành “${esc(x.title)}”</option></select>`}</span></div>`}
     add++;return `<div><span class="tkey">${x.key?esc(x.key):'tự tạo'}</span><span>${esc(x.title)}</span></div>`}).join('');
   $('bkOk').textContent=add?'Thêm '+add+' task'+(cf?' · xử lý '+cf+' trùng':''):cf?'Xử lý '+cf+' task trùng':'Thêm';$('bkOk').disabled=!R.length}
 function openBulk(k){bulkCol=k;bulkCh={};$('bkH').textContent='Nhập nhiều task vào '+(k===TODO||k<0?'Todo':DAYS[k]);$('bkT').value='';bulkPrev();$('bulk').classList.add('on');setTimeout(()=>$('bkT').focus(),30)}
