@@ -637,6 +637,8 @@ body.stats-view :is(#vSeg,#searchTask,#stats,#note,#bk){display:none}
 .cc .cal-period{min-height:38px;padding:4px 0 2px;border-top:1px solid var(--line)}
 .cc .cal-period:last-child{flex:1}
 .cal-period-head{display:flex;align-items:center;justify-content:space-between;gap:4px;color:var(--mute);font-size:11px;font-weight:650}
+.cal-period-load{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cal-period-load.over{color:var(--u3)}
 .cal-period .cal-add{opacity:1;min-height:20px;padding:0 5px}
 .cal-period.over{background:color-mix(in srgb,var(--acc) 13%,var(--card));outline:1px dashed var(--acc);outline-offset:-1px}
 .cal-period .cal-sub.sub-running{background:light-dark(#fff0ed,#442723);border-color:light-dark(#bd3f30,#ff9d8e)}
@@ -1426,12 +1428,16 @@ function renderCal(){
     const k=iso(d),scheduled=S.tasks.filter(t=>t.date===k&&inWs(t));
     const ts=groupTaskCards(scheduled.filter(pass).sort(order)),h=scheduled.reduce((x,t)=>x+(+t.est||0),0),we=d.getDay()%6===0;
     const complete=scheduled.length>0&&scheduled.every(t=>t.status==='done');
-    const {periods}=calendarPlan(S.tasks.filter(task=>task.date===k));
-    const sections=calendarPeriods.map(([period,label])=>{
+    const {periods,load}=calendarPlan(S.tasks.filter(task=>task.date===k));
+    const limits=[amH(),pmH(),5];
+    const sections=calendarPeriods.map(([period,label],index)=>{
+      const planned=load[index],limit=limits[index];
+      const hours=(planned?fmtH(planned).replace(/h$/,''):'0')+'/'+(limit?fmtH(limit):'0h');
+      const heading=period==='eve'?'Tối (18–23h)':label;
       const items=ts.map(({task,entries})=>(periods.get(task)===period?chip(task):'')+
         entries.map(t=>(t.chk||[]).map((x,i)=>periods.get(x)===period?
           `<button type="button" class="ct cal-sub${x.d||t.status==='done'?' done':''}${t.runFrom&&t.cur===i?' sub-running':''}" draggable="true" data-cal-sub="${esc(t.id)}:${i}" data-id="${esc(t.id)}" style="--tc:${keyCol(t)}" title="${esc(t.title)}"><span>${esc(x.t)}</span>${x.e?`<span class="num">${fmtH(x.e)}</span>`:''}</button>`:'').join('')).join('')).join('');
-      return `<div class="cal-period" data-cal-period="${period}"><div class="cal-period-head"><span>${label}</span><button type="button" class="cal-add" data-cal-add="${k}" aria-label="Thêm task buổi ${label.toLowerCase()} ngày ${k}">+</button></div>${items}</div>`;
+      return `<div class="cal-period" data-cal-period="${period}"><div class="cal-period-head"><span>${heading}</span><span class="cal-period-load${planned>limit+1e-8?' over':''}" title="Giờ đã xếp / giới hạn buổi">${hours}</span><button type="button" class="cal-add" data-cal-add="${k}" aria-label="Thêm task buổi ${label.toLowerCase()} ngày ${k}">+</button></div>${items}</div>`;
     }).join('');
     return `<div class="cc${we?' we':''}${k<td?' past':''}${complete?' day-complete':''}${k===td?' today':''}" data-date="${k}"${k===td?' aria-current="date"':''}><div class="cch"><b>${d.getDate()}${d.getDate()===1||d===days[0]?'/'+(d.getMonth()+1):''}</b>${k===td?'<span class="cal-today-label">Hôm nay</span>':''}${h?`<span class="num${h>c?' hi':''}">${fmtH(h)}/${fmtH(c)}</span>`:''}</div>${sections}</div>`;
   };
