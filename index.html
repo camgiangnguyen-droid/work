@@ -687,6 +687,7 @@ header:has(#headerTimer:not([hidden])) #wsSeg{margin-left:0!important}
 #headerTimerStop{flex:none;display:grid;place-items:center;width:27px;height:27px;padding:0;border:0;border-radius:50%;background:light-dark(#cc3543,#e54f62);color:#fff;cursor:pointer}
 #headerTimerStop svg{width:20px;height:20px;fill:currentColor}
 </style>
+<style>.period-board-load{white-space:nowrap}.period-board-load.over{color:var(--u3)}.period-board-done{font-size:12px;color:var(--mute)}.period-board-done b{color:var(--ink)}</style>
 </head>
 <body>
 <nav class="work-nav" aria-label="Menu chính"><button type="button" data-work-view="task"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 8v8m6-8v5"/></svg>Quản lý task</button><button type="button" data-work-view="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8v-6"/></svg>Thống kê</button><button type="button" data-work-view="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 6h4"/></svg>Nhật ký</button></nav>
@@ -1463,15 +1464,16 @@ function freeCalendarPeriod(load,estimate,capacities=periodCapacities()){
   return calendarPeriods[capacities.findIndex((capacity,index)=>load[index]<capacity&&load[index]+duration<=capacity)][0];
 }
 function calendarPlan(tasks,capacities=periodCapacities()){
-  const periods=new Map(),load=[0,0,0];
+  const periods=new Map(),estimates=new Map(),load=[0,0,0];
   const entries=tasks.slice().sort(order).map(task=>{
     const inherited=calendarPeriods.some(([id])=>id===task.calPeriod)?task.calPeriod:null;
     const subtasks=(task.chk||[]).map(sub=>({item:sub,period:sub.calPeriod,estimate:sub.e}));
     return {item:task,period:inherited,estimate:Math.max(0,(+task.est||0)-subtasks.reduce((sum,sub)=>sum+(+sub.estimate||0),0)),subtasks};
   });
   const put=(entry,period)=>{
-    periods.set(entry.item,period);
-    load[calendarPeriods.findIndex(([id])=>id===period)]+=Math.max(0,+entry.estimate||0);
+    const estimate=Math.max(0,+entry.estimate||0);
+    periods.set(entry.item,period);estimates.set(entry.item,estimate);
+    load[calendarPeriods.findIndex(([id])=>id===period)]+=estimate;
   };
   for(const entry of entries){
     if(entry.period)put(entry,entry.period);
@@ -1484,7 +1486,7 @@ function calendarPlan(tasks,capacities=periodCapacities()){
     }
     for(const sub of entry.subtasks)if(!periods.has(sub.item))put(sub,periods.get(entry.item));
   }
-  return {periods,load};
+  return {periods,estimates,load};
 }
 function autoCalendarPeriod(date,estimate,exclude){
   return freeCalendarPeriod(calendarPlan(S.tasks.filter(task=>task!==exclude&&task.date===date)).load,estimate);
@@ -1496,26 +1498,44 @@ function periodCols(){
     if(!days.has(task.date))days.set(task.date,[]);
     days.get(task.date).push(task);
   }
-  const visible=scheduled.filter(pass),columns=new Map(calendarPeriods.map(([id])=>[id,[]]));
+  const visible=scheduled.filter(pass);
+  const columns=new Map(calendarPeriods.map(([id])=>[id,{cards:[],estimate:0,done:0}]));
+  const [from,to]=range;
+  const dayCount=from&&to?Math.max(1,Math.round((Date.parse(to)-Date.parse(from))/864e5)+1)
+    :Math.max(1,new Set(visible.map(task=>task.date)).size);
+  const limits=[amH(),pmH(),5];
+  const hours=value=>value?fmtH(value):'0h';
   for(const [date,tasks] of [...days].sort(([a],[b])=>a.localeCompare(b))){
-    const {periods}=calendarPlan(tasks);
-    const groups=groupTaskCards(tasks.filter(pass).sort(order));
+    const {periods,estimates}=calendarPlan(tasks);
+    const dayTasks=tasks.filter(pass);
+    const addHours=(item,done)=>{
+      const column=columns.get(periods.get(item)),estimate=estimates.get(item)||0;
+      column.estimate+=estimate;
+      if(done)column.done+=estimate;
+    };
+    for(const task of dayTasks){
+      addHours(task,task.status==='done');
+      for(const sub of task.chk||[])addHours(sub,sub.d||task.status==='done');
+    }
+    const groups=groupTaskCards(dayTasks.sort(order));
     for(const {task,entries} of groups){
       const parentPeriod=periods.get(task),label=dLbl(date);
       const hasSubtasks=entries.some(t=>t.chk?.length);
-      if(!hasSubtasks||S.subMode!=='sep')columns.get(parentPeriod).push(card0(task));
+      if(!hasSubtasks||S.subMode!=='sep')columns.get(parentPeriod).cards.push(card0(task));
       for(const entry of entries){
         for(const [i,sub] of (entry.chk||[]).entries()){
           const period=periods.get(sub);
-          columns.get(period).push(`<article class="card subcard${entry.runFrom&&entry.cur===i?' sub-running':''}" data-id="${esc(entry.id)}" style="--kc:${keyCol(entry)}"><span class="subof">${esc(entry.key||'')}${entry.key?' · ':''}${esc(entry.title)} · ${label}</span><div class="subl solo">${subHTML(entry,sub,i)}</div></article>`);
+          columns.get(period).cards.push(`<article class="card subcard${entry.runFrom&&entry.cur===i?' sub-running':''}" data-id="${esc(entry.id)}" style="--kc:${keyCol(entry)}"><span class="subof">${esc(entry.key||'')}${entry.key?' · ':''}${esc(entry.title)} · ${label}</span><div class="subl solo">${subHTML(entry,sub,i)}</div></article>`);
         }
       }
     }
   }
   return todoCol(visible.concat(S.tasks.filter(t=>!t.date&&dayRangeMatch(t,range)&&pass(t))))+
-    calendarPeriods.map(([period,label])=>{
-      const cards=columns.get(period),title=period==='eve'?'Tối · 18–23h':label;
-      return `<section class="col dcol" data-period="${period}" aria-label="${label}"><div class="chs"><div class="ch"><h2>${title}</h2><span class="num stn">${cards.length}</span></div></div><div class="column-body"><div class="list">${cards.join('')||'<p class="empty">Chưa có việc trong buổi này</p>'}</div><form class="add" data-period="${period}"><input name="t" placeholder="+ Thêm task" aria-label="Thêm task buổi ${label.toLowerCase()}" autocomplete="off"><button class="pri">Thêm</button></form></div></section>`;
+    calendarPeriods.map(([period,label],index)=>{
+      const {cards,estimate,done}=columns.get(period),title=period==='eve'?'Tối · 18–23h':label;
+      const limit=limits[index]*dayCount;
+      const capacity=hours(estimate).replace(/h$/,'')+'/'+hours(limit);
+      return `<section class="col dcol" data-period="${period}" aria-label="${label}"><div class="chs"><div class="ch"><h2>${title}</h2><span class="num stn period-board-load${estimate>limit+1e-8?' over':''}" title="Giờ ước tính / giờ có thể xếp">${capacity}</span></div><div class="period-board-done">Đã xong <b class="num">${hours(done)}/${hours(estimate)}</b></div></div><div class="column-body"><div class="list">${cards.join('')||'<p class="empty">Chưa có việc trong buổi này</p>'}</div><form class="add" data-period="${period}"><input name="t" placeholder="+ Thêm task" aria-label="Thêm task buổi ${label.toLowerCase()}" autocomplete="off"><button class="pri">Thêm</button></form></div></section>`;
     }).join('');
 }
 let calendarMarkup={grid:null,todo:null};
