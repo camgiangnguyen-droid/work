@@ -656,6 +656,14 @@ body.stats-view :is(#vSeg,#searchTask,#stats,#note,#bk){display:none}
 .menu [data-clear-tag]{width:calc(100% - 8px);margin:0 4px 4px;color:var(--mute);border:1px solid var(--line)}
 </style>
 <style>.board .col[data-period] .subt{display:none}.pkci .priority-flag{flex:none}</style>
+<style>
+.todo-filter-line{display:flex;margin:2px 0 6px}
+.todo-date-chip{border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);padding:4px 10px;font-size:12px;cursor:pointer}
+.todo-date-chip[aria-pressed="true"]{border-color:var(--acc);background:var(--acc2);color:var(--ink);font-weight:650}
+.todo-undated-subtasks{grid-column:1/-1;margin:4px 0;padding-left:20px;font-size:12px;color:var(--ink);overflow-wrap:anywhere}
+.todo-undated-subtasks .done{text-decoration:line-through;color:var(--mute)}
+</style>
+<style>#cal>.cg{overflow-anchor:none}</style>
 </head>
 <body>
 <nav class="work-nav" aria-label="Menu chính"><button type="button" data-work-view="task"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 8v8m6-8v5"/></svg>Quản lý task</button><button type="button" data-work-view="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8v-6"/></svg>Thống kê</button><button type="button" data-work-view="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 6h4"/></svg>Nhật ký</button></nav>
@@ -1202,7 +1210,22 @@ function card0(t){
  </article>`;
 }
 const prog=t=>t.status==='done'?1:Math.min(.99,spent(t)/(t.est*3600e3||1));
+const todoDateChip=()=>`<button type="button" class="todo-date-chip" data-todo-no-date aria-pressed="${!!S.todoNoDate}">Chưa xếp ngày</button>`;
+const todoUnscheduled=()=>S.tasks.filter(t=>!t.date&&pass(t));
+function todoUnscheduledSubs(tasks){
+  if(!S.todoNoDate)return '';
+  const items=tasks.filter(t=>!t.date).flatMap(t=>(t.chk||[]).map(sub=>`<li${sub.d?' class="done"':''}>${esc(sub.t)}</li>`));
+  return items.length?`<ul class="todo-undated-subtasks" aria-label="Subtask chưa xếp ngày">${items.join('')}</ul>`:'';
+}
+document.addEventListener('click',event=>{
+  const chip=event.target.closest('[data-todo-no-date]');
+  if(!chip)return;
+  S.todoNoDate=!S.todoNoDate;save();render();
+  const target=S.view==='cal'?$('cal'):$('board');
+  target.querySelector('[data-todo-no-date]')?.focus({preventScroll:true});
+});
 function todoCol(source=S.tasks.filter(inView)){
+  if(S.todoNoDate)source=todoUnscheduled();
   const g=new Map();
   for(const t of source){const k=t.title.trim().toLowerCase();if(!g.has(k))g.set(k,{title:t.title,list:[]});g.get(k).list.push(t)}
   const rows=[...g.values()].map(x=>{const est=x.list.reduce((a,t)=>a+(+t.est||0),0),pd=x.list.reduce((a,t)=>a+prog(t)*(+t.est||0),0);
@@ -1214,6 +1237,7 @@ function todoCol(source=S.tasks.filter(inView)){
      <div class="vt">Todo<span class="num">${Math.round(all*100)}%</span></div><span class="vc num">${left}</span></section>`;
   return `<section class="col todo" data-day="-1">
    <div class="chs"><div class="ch"><h2>Todo</h2><span class="num dt">${left} việc còn lại</span><button class="fold" data-menu="7" aria-label="Tuỳ chọn cột" title="Tuỳ chọn"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button><button class="fold" data-fold="7" aria-label="Thu gọn Todo" title="Thu gọn"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
+   <div class="todo-filter-line">${todoDateChip()}</div>
    <div class="big"><b class="num">${Math.round(all*100)}%</b><span class="lt">hoàn thành tuần · theo giờ ước lượng</span></div>
    <div class="load"><i style="width:${all*100}%;background:var(--ok)"></i></div>
    </div><div class="column-body"><div class="list">${rows.filter(r=>r.list.some(inWs)&&(S.flt!=='open'||r.pct<1)&&(S.flt!=='done'||r.pct>=1)&&(!S.ftag||r.list.some(t=>(t.tags||[]).includes(S.ftag)))).map(r=>`<div class="row${r.pct>=1?' ok':''}${r.run?' run':''}" draggable="true" data-key="${esc(r.title.trim().toLowerCase())}" title="Kéo sang một ngày để xếp lịch">
@@ -1221,7 +1245,7 @@ function todoCol(source=S.tasks.filter(inView)){
      <div class="rbar"><i style="width:${r.pct*100}%"></i></div>
      <div class="rm">${priorityFlag(r.prim)}${r.list.slice().sort((a,b)=>a.day-b.day).filter((t,i,A)=>!(t.day<0&&!t.date&&A.findIndex(x=>x.day<0&&!x.date)!==i)).map(t=>(t.day<0?(t.date?`<span class="chip late" data-tid="${esc(t.id)}" title="Chưa xong từ ${dLbl(t.date)}">Trễ ${dLbl(t.date)}</span>`:`<span class="chip u" data-tid="${esc(t.id)}" title="Chưa xếp vào ngày nào">Chưa xếp</span>`):`<span class="chip${t.status==='done'?' d':''}" data-tid="${esc(t.id)}" title="${DAYS[t.day]}: ${t.status==='done'?'xong':fmtH(t.est)}">${t.day===6?'CN':'T'+(t.day+2)}</span>`)).join('')}
        ${r.prim.deadline?`<span class="chip ${r.prim.deadline<iso(new Date())&&r.pct<1?'late':''}">Deadline ${esc(dLbl(r.prim.deadline))}</span>`:''}<button type="button" class="pill todo-tag" data-a="tag" data-id="${esc(r.prim.id)}" aria-label="Chọn tag">${IC.tag}</button>
-       <span class="rp">${r.pct>=1?`<span class="pill">${IC.check}<span class="num">${r.sp>0?dur2(r.sp):''}</span></span>`:`<button class="pill${r.prim.runFrom?' rec':''}" data-a="${r.prim.runFrom?'pause':'tstart'}" data-id="${esc(r.prim.id)}" data-key="${esc(r.title.trim().toLowerCase())}" title="${r.prim.runFrom?'Dừng đếm giờ':'Bắt đầu làm hôm nay'}">${r.prim.runFrom?IC.stop:IC.play}<span class="num"${r.prim.runFrom?` data-rsp="${esc(r.prim.id)}"`:''}>${r.prim.runFrom||spent(r.prim)>0?(taskTimer(r.prim.est,spent(r.prim))??(r.prim.runFrom?hms(spent(r.prim)):dur2(r.sp))):''}</span></button>`}<button class="pill" data-a="est" data-id="${esc(r.prim.id)}" title="${r.list.length>1?'Tổng ước lượng '+fmtH(r.est)+' — bấm để sửa task '+(r.prim.date?dLbl(r.prim.date):'chưa xếp'):'Sửa ước lượng'}">${IC.glass}<span class="num">${r.est?fmtH(r.est):''}</span></button></span></div></div>`).join('')||'<p class="empty">Chưa có task</p>'}</div>
+       <span class="rp">${r.pct>=1?`<span class="pill">${IC.check}<span class="num">${r.sp>0?dur2(r.sp):''}</span></span>`:`<button class="pill${r.prim.runFrom?' rec':''}" data-a="${r.prim.runFrom?'pause':'tstart'}" data-id="${esc(r.prim.id)}" data-key="${esc(r.title.trim().toLowerCase())}" title="${r.prim.runFrom?'Dừng đếm giờ':'Bắt đầu làm hôm nay'}">${r.prim.runFrom?IC.stop:IC.play}<span class="num"${r.prim.runFrom?` data-rsp="${esc(r.prim.id)}"`:''}>${r.prim.runFrom||spent(r.prim)>0?(taskTimer(r.prim.est,spent(r.prim))??(r.prim.runFrom?hms(spent(r.prim)):dur2(r.sp))):''}</span></button>`}<button class="pill" data-a="est" data-id="${esc(r.prim.id)}" title="${r.list.length>1?'Tổng ước lượng '+fmtH(r.est)+' — bấm để sửa task '+(r.prim.date?dLbl(r.prim.date):'chưa xếp'):'Sửa ước lượng'}">${IC.glass}<span class="num">${r.est?fmtH(r.est):''}</span></button></span></div>${todoUnscheduledSubs(r.list)}</div>`).join('')||(S.todoNoDate?'<p class="empty">Không có task hoặc subtask chưa xếp ngày.</p>':'<p class="empty">Chưa có task</p>')}</div>
    <form class="add" data-day="-1"><input name="t" placeholder="+ Thêm task chưa xếp ngày" aria-label="Tên task Todo" autocomplete="off"><button class="pri">Thêm vào Todo</button></form>
    <p class="lt" style="margin:0">Kéo một dòng sang cột ngày để xếp lịch — dòng vẫn ở đây, ngày được ghi thêm.</p>
   </div></section>`;
@@ -1386,7 +1410,7 @@ function sheetHTML(days,records){
    </div>`}
 /* cột Todo bên lịch: gom task cùng tên; % xong = tổng ước lượng các ngày đã check xong / tổng ước lượng; còn ngày trễ chưa xong thì đỏ */
 function calTodo(days,td){const a0=iso(days[0]),a1=iso(days[days.length-1]),g=new Map();
-  for(const t of S.tasks){if(!pass(t))continue;const k=t.title.trim().toLowerCase();if(!g.has(k))g.set(k,{title:t.title,list:[]});g.get(k).list.push(t)}
+  for(const t of S.todoNoDate?todoUnscheduled():S.tasks.filter(pass)){const k=t.title.trim().toLowerCase();if(!g.has(k))g.set(k,{title:t.title,list:[]});g.get(k).list.push(t)}
   const rows=[...g.values()].filter(r=>r.list.some(t=>!t.date||(t.date>=a0&&t.date<=a1)||(t.date<td&&t.status!=='done'))).map(r=>{
     const est=r.list.reduce((x,t)=>x+(+t.est||0),0),dn=r.list.reduce((x,t)=>x+(t.status==='done'?+t.est||0:0),0),pct=est?dn/est:r.list.filter(t=>t.status==='done').length/r.list.length;
     const late=r.list.filter(t=>t.date&&t.date<td&&t.status!=='done');
@@ -1396,11 +1420,13 @@ function calTodo(days,td){const a0=iso(days[0]),a1=iso(days[days.length-1]),g=ne
   const chip=t=>{const l=t.date&&t.date<td&&t.status!=='done';return `<span class="cdc${t.status==='done'?' d':''}${l?' l':''}" data-cid="${esc(t.id)}" title="${t.date?dLbl(t.date):'Chưa xếp ngày'}: ${t.status==='done'?'đã xong':l?'trễ, chưa xong':'chưa xong'}${+t.est?' · '+fmtH(t.est):''}">${t.status==='done'?'✓ ':''}${t.date?pd(t.date).getDate()+'/'+(pd(t.date).getMonth()+1):'Chưa xếp'}${+t.est?' · '+fmtH(t.est):''}</span>`};
   if(S.ctf)return `<aside class="side ctodo min" data-ctf="0" role="button" tabindex="0" title="Mở cột Todo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg><span class="vt">Todo</span><b class="num">${left}</b></aside>`;
   return `<aside class="side ctodo"><h3>Todo <span>${left} việc còn lại</span><button class="fold" data-ctf="1" aria-label="Thu gọn Todo" title="Thu gọn"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></h3>
+   <div class="todo-filter-line">${todoDateChip()}</div>
    ${rows.map(r=>`<div class="bl tr${r.pct>=1?' ok':''}" draggable="true" data-key="${esc(r.title.trim().toLowerCase())}" data-id="${esc(r.prim.id)}" title="Bấm để mở · kéo vào một ngày để xếp thêm">
      <div class="trh"><span class="trt">${r.prim.key?`<span class="tkey" style="display:block">${esc(r.prim.key)}</span>`:''}${esc(r.title)}</span><b class="num">${Math.floor(r.pct*100)}%</b></div>
      <div class="rbar"><i style="width:${r.pct*100}%"></i></div>
      <div class="trc">${r.list.slice().sort((x,y)=>(x.date||'9')<(y.date||'9')?-1:1).map(chip).join('')}</div>
-     ${r.est?`<span class="trm num">${fmtH(r.dn)} / ${fmtH(r.est)} ước lượng đã xong</span>`:''}</div>`).join('')||'<p>Chưa có task</p>'}
+     ${todoUnscheduledSubs(r.list)}
+     ${r.est?`<span class="trm num">${fmtH(r.dn)} / ${fmtH(r.est)} ước lượng đã xong</span>`:''}</div>`).join('')||(S.todoNoDate?'<p>Không có task hoặc subtask chưa xếp ngày.</p>':'<p>Chưa có task</p>')}
    <p style="margin-top:6px">% xong = giờ ước lượng của các ngày đã check xong. Ngày màu đỏ = đã qua mà chưa xong. Kéo một dòng vào ngày để xếp thêm.</p></aside>`}
 const calStart=()=>{const today=new Date();return new Date(today.getFullYear(),today.getMonth()+(S.cm||0),1)};
 const calendarPeriods=[['am','Sáng'],['pm','Chiều'],['eve','Tối']];
@@ -1465,6 +1491,43 @@ function periodCols(){
       return `<section class="col dcol" data-period="${period}" aria-label="${label}"><div class="chs"><div class="ch"><h2>${title}</h2><span class="num stn">${cards.length}</span></div></div><div class="column-body"><div class="list">${cards.join('')||'<p class="empty">Chưa có việc trong buổi này</p>'}</div><form class="add" data-period="${period}"><input name="t" placeholder="+ Thêm task" aria-label="Thêm task buổi ${label.toLowerCase()}" autocomplete="off"><button class="pri">Thêm</button></form></div></section>`;
     }).join('');
 }
+let calendarMarkup={grid:null,todo:null};
+function updateCalendar(todoMarkup,gridMarkup){
+  const root=$('cal');
+  const oldTodo=root.querySelector('.ctodo');
+  if(calendarMarkup.todo!==todoMarkup||!oldTodo){
+    const fragment=document.createElement('template');fragment.innerHTML=todoMarkup.trim();
+    const nextTodo=fragment.content.firstElementChild;
+    const top=oldTodo?.scrollTop||0;
+    if(oldTodo)oldTodo.replaceWith(nextTodo);else root.prepend(nextTodo);
+    nextTodo.scrollTop=top;
+    calendarMarkup.todo=todoMarkup;
+  }
+  let grid=root.querySelector('.cg');
+  if(!grid){grid=document.createElement('div');grid.className='cg';root.append(grid)}
+  if(calendarMarkup.grid===gridMarkup&&grid.firstElementChild)return;
+  const left=grid.scrollLeft,top=grid.scrollTop;
+  const pageTop=window.scrollY;
+  const gridTop=grid.getBoundingClientRect().top;
+  const edge=Math.max(0,gridTop);
+  const rows=[...grid.querySelectorAll('.cc > .cch,.cc > .cal-period')];
+  const anchor=rows.find(row=>{
+    const rect=row.getBoundingClientRect();return rect.top<=edge+1&&rect.bottom>edge+1;
+  });
+  const anchorOffset=anchor?.getBoundingClientRect().top;
+  const date=anchor?.closest('.cc')?.dataset.date,period=anchor?.dataset.calPeriod;
+  grid.innerHTML=gridMarkup;
+  calendarMarkup.grid=gridMarkup;
+  grid.scrollLeft=left;grid.scrollTop=top;
+  if(!date)return;
+  const day=grid.querySelector(`[data-date="${CSS.escape(date)}"]`);
+  const next=day?.querySelector(period?`[data-cal-period="${CSS.escape(period)}"]`:'.cch')||day?.querySelector('.cch');
+  if(!next)return;
+  const delta=next.getBoundingClientRect().top-anchorOffset;
+  if(Math.abs(delta)<1)return;
+  if(grid.scrollHeight>grid.clientHeight+1&&gridTop>=0)grid.scrollTop=top+delta;
+  else if(pageTop>0)window.scrollTo({top:window.scrollY+delta,behavior:'instant'});
+}
 function renderCal(){
   const total=S.calMode==='total';
   const a=calStart(),td=iso(new Date()),c=cap(),lead=(a.getDay()+6)%7;
@@ -1491,10 +1554,10 @@ function renderCal(){
     }).join('');
     return `<div class="cc${we?' we':''}${k<td?' past':''}${complete?' day-complete':''}${k===td?' today':''}" data-date="${k}"${k===td?' aria-current="date"':''}><div class="cch"><b>${d.getDate()}${d.getDate()===1||d===days[0]?'/'+(d.getMonth()+1):''}</b>${k===td?'<span class="cal-today-label">Hôm nay</span>':''}${h?`<span class="num${h>c?' hi':''}">${fmtH(h)}/${fmtH(c)}</span>`:''}${total?`<button type="button" class="cal-add" data-cal-add="${k}" aria-label="Thêm task ngày ${k}">+</button>`:''}</div>${sections}</div>`;
   };
-  const back=S.tasks.filter(t=>!t.date&&pass(t)),late=S.tasks.filter(t=>t.date&&t.date<td&&t.status!=='done');
-  const bl=(t,l)=>`<div class="bl${l?' late':''}" draggable="true" data-key="${esc(t.title.trim().toLowerCase())}" data-id="${esc(t.id)}"><span>${esc(t.title)}</span><span class="num">${l?pd(t.date).getDate()+'/'+(pd(t.date).getMonth()+1):(+t.est?fmtH(t.est):'')}</span></div>`;
-  $('cal').classList.toggle('ctmin',!!S.ctf);$('cal').innerHTML=`${calTodo(days,td)}
-   <div class="cg"><div class="cgi${total?' cal-total':''}">${W.map(w=>`<div class="dh">${w}</div>`).join('')}${days.map(cell).join('')}</div></div>`;
+  $('cal').classList.toggle('ctmin',!!S.ctf);
+  updateCalendar(calTodo(days,td),
+    `<div class="cgi${total?' cal-total':''}">${W.map(w=>`<div class="dh">${w}</div>`).join('')}${days.map(cell).join('')}</div>`);
+
 }
 // mã task: task cùng tên dùng chung một mã; chưa có thì tự cấp T-1, T-2…; người dùng sửa được (vd khớp mã Jira)
 function dedupeKeys(){const lg=new Set((S.log||[]).map(l=>l.task)),n0=S.tasks.length,busy=t=>spent(t)>=6e4||(t.chk||[]).length||(t.desc||'').trim()||t.runFrom;
@@ -1513,7 +1576,7 @@ function render(){
   if(!S.f7&&Array.isArray(S.fold)){S.fold[7]=S.fold[5]||0;S.fold[5]=0;S.fold[6]=S.fold[6]||0}S.f7=1; // chuyển chỉ số cột Todo 5 → 7 khi thêm T7, CN
   setTimeout(peekProps);ensureTags();dedupeKeys();ensureKeys();S.tasks.forEach(ckEst);syncDays();migrateOrder();renderFilter();renderWeek();
   const mon=viewMon(),ti=todayIdx();
-  const board=$('board'),scrollLeft=board.scrollLeft;
+  const board=$('board'),scrollLeft=board.scrollLeft,scrollTop=board.scrollTop;
   const scrollPositions=new Map([...board.querySelectorAll(':scope > .col')].map(col=>[columnScrollKey(col),col.querySelector('.column-body')?.scrollTop||0]));
   const weeklyGroups=groupTaskCards(S.tasks.filter(t=>t.day>=0&&pass(t)).sort(order));
   board.innerHTML=todoCol()+DAYS.map((d,i)=>{
@@ -1536,7 +1599,7 @@ function render(){
   if(S.view==='day')board.innerHTML=dayCols();
   if(S.view==='period')board.innerHTML=periodCols();
   board.classList.toggle('dayb',S.view==='day'||S.view==='period');
-  board.scrollLeft=scrollLeft;board.scrollTop=0;
+  board.scrollLeft=scrollLeft;board.scrollTop=scrollTop;
   board.querySelectorAll(':scope > .col').forEach(col=>{const body=col.querySelector('.column-body');if(body)body.scrollTop=scrollPositions.get(columnScrollKey(col))||0});
   const all=S.tasks.filter(t=>t.day>=0),est=all.reduce((a,t)=>a+(+t.est||0),0),sp=all.reduce((a,t)=>a+spent(t),0),dn=all.filter(t=>t.status==='done').length;
   $('stats').innerHTML=`<span>Ước lượng tuần <b class="num">${fmtH(est)}</b></span><span>Đã làm <b class="num" id="stSp">${hm(sp)}</b></span><span>Xong <b class="num">${dn}/${all.length}</b> task</span>`;
@@ -1998,9 +2061,7 @@ $('wPrev').onclick=()=>shift(-1);$('wNext').onclick=()=>shift(1);$('wNow').oncli
 $('calendarMode').addEventListener('click',event=>{
   const button=event.target.closest('[data-cal-mode]');
   if(!button||button.dataset.calMode===(S.calMode||'period'))return;
-  const grid=$('cal').querySelector('.cg'),left=grid?.scrollLeft||0;
   S.calMode=button.dataset.calMode;save();renderWeek();
-  const next=$('cal').querySelector('.cg');if(next)next.scrollLeft=left;
 });
 let calId=null,calKey=null,calSub=null;
 $('cal').addEventListener('dragstart',e=>{const c=e.target.closest('.ct');if(c){calId=c.dataset.id;calSub=c.dataset.calSub||null;e.dataTransfer.setData('text/plain',calSub||calId);return}const b=e.target.closest('.bl');if(b){if(b.classList.contains('late'))calId=b.dataset.id;else calKey=b.dataset.key}});
