@@ -646,7 +646,10 @@ body.stats-view :is(#vSeg,#searchTask,#stats,#note,#bk){display:none}
 .cal-period-load.over{color:var(--u3)}
 #calendarMode[hidden]{display:none}
 .cal-period .cal-add{opacity:1;min-height:20px;padding:0 5px}
-.cal-period.over{background:color-mix(in srgb,var(--acc) 13%,var(--card));outline:1px dashed var(--acc);outline-offset:-1px}
+.cc .cal-period[data-cal-period="am"]{background:light-dark(rgb(250 208 97 / 22%),rgb(248 195 85 / 12%))}
+.cc .cal-period[data-cal-period="pm"]{background:light-dark(rgb(108 182 247 / 19%),rgb(84 155 232 / 14%))}
+.cc .cal-period[data-cal-period="eve"]{background:light-dark(rgb(183 145 246 / 20%),rgb(171 129 243 / 14%))}
+.cc .cal-period.over[data-cal-period]{background:color-mix(in srgb,var(--acc) 13%,var(--card));outline:1px dashed var(--acc);outline-offset:-1px}
 .cal-period .cal-sub.sub-running{background:light-dark(#fff0ed,#442723);border-color:light-dark(#bd3f30,#ff9d8e)}
 .todo .row.run{background:var(--card);box-shadow:none;animation:none;border-color:var(--line)}
 .todo .row.run .rbar i{background:var(--ok)}
