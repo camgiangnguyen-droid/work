@@ -1796,14 +1796,30 @@ $('dayAll').onclick=()=>setDayRange('','','all');
 const normalizeTaskSearch=value=>String(value||'').trim().toLowerCase().normalize('NFD').replace(/\p{Mark}/gu,'').replace(/đ/g,'d');
 function findTasks(query,tasks){
   const value=normalizeTaskSearch(query);if(!value)return [];
-  const exact=t=>normalizeTaskSearch(t.key)===value||normalizeTaskSearch(t.id)===value;
-  return tasks.filter(t=>[t.title,t.key,t.id].some(x=>normalizeTaskSearch(x).includes(value)))
-    .sort((a,b)=>Number(exact(b))-Number(exact(a)));
+  const groups=new Map(),today=iso(new Date());
+  for(const task of tasks){
+    const code=normalizeTaskSearch(task.key),title=normalizeTaskSearch(task.title),id=normalizeTaskSearch(task.id);
+    const key=code?'code:'+code:'title:'+title;
+    const group=groups.get(key)||{tasks:[],matches:false,rank:0};
+    group.tasks.push(task);
+    const exactId=id===value;
+    if(code===value||code==='t-'+value||exactId)group.rank=2;
+    group.matches ||= [title,code,id].some(text=>text.includes(value));
+    if(exactId)group.exactTask=task;
+    groups.set(key,group);
+  }
+  return [...groups.values()].filter(group=>group.matches||group.rank)
+    .sort((a,b)=>b.rank-a.rank).map(({tasks,exactTask})=>{
+      const task=exactTask||tasks.find(t=>t.runFrom)||tasks.find(t=>t.date===today&&t.status!=='done')
+        ||tasks.find(t=>t.status!=='done')||tasks[0];
+      const dates=new Set(tasks.map(t=>t.date).filter(Boolean));
+      return {task,dayCount:dates.size};
+    });
 }
 function renderSearch(){
   const query=$('searchQuery').value,results=findTasks(query,S.tasks);
-  $('searchResults').innerHTML=results.length?results.map(t=>`<button type="button" data-search-id="${esc(t.id)}">
-    <strong>${t.key?esc(t.key)+' · ':''}${esc(t.title)}</strong><small>${t.date?esc(pd(t.date).toLocaleDateString('vi-VN')):'Chưa xếp ngày'} · ${esc(STN[stOf(t)]||'Cần làm')}</small>
+  $('searchResults').innerHTML=results.length?results.map(({task:t,dayCount})=>`<button type="button" data-search-id="${esc(t.id)}">
+    <strong>${t.key?esc(t.key)+' · ':''}${esc(t.title)}</strong><small>${dayCount>1?'Đã xếp '+dayCount+' ngày':t.date?esc(pd(t.date).toLocaleDateString('vi-VN')):'Chưa xếp ngày'}${dayCount>1?'':' · '+esc(STN[stOf(t)]||'Cần làm')}</small>
   </button>`).join(''):`<p>${query.trim()?'Không tìm thấy task.':'Nhập tên hoặc mã task.'}</p>`;
 }
 function openSearchTask(id){
