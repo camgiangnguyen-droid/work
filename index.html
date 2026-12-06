@@ -633,6 +633,20 @@ body.stats-view :is(#vSeg,#searchTask,#stats,#note,#bk){display:none}
 .task-sessions{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
 .task-sessions button{font-size:12px;padding:3px 6px}
 </style>
+<style>
+.cc .cal-period{min-height:38px;padding:4px 0 2px;border-top:1px solid var(--line)}
+.cc .cal-period:last-child{flex:1}
+.cal-period-head{display:flex;align-items:center;justify-content:space-between;gap:4px;color:var(--mute);font-size:11px;font-weight:650}
+.cal-period .cal-add{opacity:1;min-height:20px;padding:0 5px}
+.cal-period.over{background:color-mix(in srgb,var(--acc) 13%,var(--card));outline:1px dashed var(--acc);outline-offset:-1px}
+.cal-period .cal-sub.sub-running{background:light-dark(#fff0ed,#442723);border-color:light-dark(#bd3f30,#ff9d8e)}
+.todo .row.run{background:var(--card);box-shadow:none;animation:none;border-color:var(--line)}
+.todo .row.run .rbar i{background:var(--ok)}
+.todo .rm .rp{max-width:100%;flex-wrap:wrap;justify-content:flex-end}
+#menu:has([data-tag-edit],#tagEdit){max-height:calc(100dvh - 16px);overflow:auto}
+.menu .trow [data-tag-edit]{width:auto;flex:none;gap:5px;padding:0 7px;color:var(--mute)}
+.menu [data-clear-tag]{width:calc(100% - 8px);margin:0 4px 4px;color:var(--mute);border:1px solid var(--line)}
+</style>
 </head>
 <body>
 <nav class="work-nav" aria-label="Menu chính"><button type="button" data-work-view="task"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 8v8m6-8v5"/></svg>Quản lý task</button><button type="button" data-work-view="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8v-6"/></svg>Thống kê</button><button type="button" data-work-view="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 6h4"/></svg>Nhật ký</button></nav>
@@ -1190,7 +1204,7 @@ function todoCol(source=S.tasks.filter(inView)){
    </div><div class="column-body"><div class="list">${rows.filter(r=>r.list.some(inWs)&&(S.flt!=='open'||r.pct<1)&&(S.flt!=='done'||r.pct>=1)&&(!S.ftag||r.list.some(t=>(t.tags||[]).includes(S.ftag)))).map(r=>`<div class="row${r.pct>=1?' ok':''}${r.run?' run':''}" draggable="true" data-key="${esc(r.title.trim().toLowerCase())}" title="Kéo sang một ngày để xếp lịch">
      <span class="rt">${r.prim.key?`<span class="tkey" style="display:block">${esc(r.prim.key)}</span>`:''}${esc(r.title)}${(()=>{const u=[...new Set(r.list.flatMap(t=>t.tags||[]))];return u.length?`<span class="tags" style="margin-top:4px">${tagChips(u)}</span>`:''})()}</span><span class="pc num">${Math.floor(r.pct*100)}%</span>
      <div class="rbar"><i style="width:${r.pct*100}%"></i></div>
-     <div class="rm">${priorityFlag(r.prim)}${r.list.slice().sort((a,b)=>a.day-b.day).filter((t,i,A)=>!(t.day<0&&!t.date&&A.findIndex(x=>x.day<0&&!x.date)!==i)).map(t=>(t.day<0?(t.date?`<span class="chip late" data-tid="${esc(t.id)}" title="Chưa xong từ ${dLbl(t.date)}">Trễ ${dLbl(t.date)}</span>`:`<span class="chip u" data-tid="${esc(t.id)}" title="Chưa xếp vào ngày nào">Chưa xếp</span>`):`<span class="chip${t.status==='done'?' d':''}" data-tid="${esc(t.id)}" title="${DAYS[t.day]}: ${t.status==='done'?'xong':fmtH(t.est)}">T${t.day+2}</span>`)).join('')}
+     <div class="rm">${priorityFlag(r.prim)}${r.list.slice().sort((a,b)=>a.day-b.day).filter((t,i,A)=>!(t.day<0&&!t.date&&A.findIndex(x=>x.day<0&&!x.date)!==i)).map(t=>(t.day<0?(t.date?`<span class="chip late" data-tid="${esc(t.id)}" title="Chưa xong từ ${dLbl(t.date)}">Trễ ${dLbl(t.date)}</span>`:`<span class="chip u" data-tid="${esc(t.id)}" title="Chưa xếp vào ngày nào">Chưa xếp</span>`):`<span class="chip${t.status==='done'?' d':''}" data-tid="${esc(t.id)}" title="${DAYS[t.day]}: ${t.status==='done'?'xong':fmtH(t.est)}">${t.day===6?'CN':'T'+(t.day+2)}</span>`)).join('')}
        ${r.prim.deadline?`<span class="chip ${r.prim.deadline<iso(new Date())&&r.pct<1?'late':''}">Deadline ${esc(dLbl(r.prim.deadline))}</span>`:''}<button type="button" class="pill todo-tag" data-a="tag" data-id="${esc(r.prim.id)}" aria-label="Chọn tag">${IC.tag}</button>
        <span class="rp">${r.pct>=1?`<span class="pill">${IC.check}<span class="num">${r.sp>0?dur2(r.sp):''}</span></span>`:`<button class="pill${r.prim.runFrom?' rec':''}" data-a="${r.prim.runFrom?'pause':'tstart'}" data-id="${esc(r.prim.id)}" data-key="${esc(r.title.trim().toLowerCase())}" title="${r.prim.runFrom?'Dừng đếm giờ':'Bắt đầu làm hôm nay'}">${r.prim.runFrom?IC.stop:IC.play}<span class="num"${r.prim.runFrom?` data-rsp="${esc(r.prim.id)}"`:''}>${r.prim.runFrom||spent(r.prim)>0?(taskTimer(r.prim.est,spent(r.prim))??(r.prim.runFrom?hms(spent(r.prim)):dur2(r.sp))):''}</span></button>`}<button class="pill" data-a="est" data-id="${esc(r.prim.id)}" title="${r.list.length>1?'Tổng ước lượng '+fmtH(r.est)+' — bấm để sửa task '+(r.prim.date?dLbl(r.prim.date):'chưa xếp'):'Sửa ước lượng'}">${IC.glass}<span class="num">${r.est?fmtH(r.est):''}</span></button></span></div></div>`).join('')||'<p class="empty">Chưa có task</p>'}</div>
    <form class="add" data-day="-1"><input name="t" placeholder="+ Thêm task chưa xếp ngày" aria-label="Tên task Todo" autocomplete="off"><button class="pri">Thêm vào Todo</button></form>
@@ -1368,6 +1382,39 @@ function calTodo(days,td){const a0=iso(days[0]),a1=iso(days[days.length-1]),g=ne
      ${r.est?`<span class="trm num">${fmtH(r.dn)} / ${fmtH(r.est)} ước lượng đã xong</span>`:''}</div>`).join('')||'<p>Chưa có task</p>'}
    <p style="margin-top:6px">% xong = giờ ước lượng của các ngày đã check xong. Ngày màu đỏ = đã qua mà chưa xong. Kéo một dòng vào ngày để xếp thêm.</p></aside>`}
 const calStart=()=>{const today=new Date();return new Date(today.getFullYear(),today.getMonth()+(S.cm||0),1)};
+const calendarPeriods=[['am','Sáng'],['pm','Chiều'],['eve','Tối']];
+const periodCapacities=()=>[amH(),pmH(),Infinity];
+function freeCalendarPeriod(load,estimate,capacities=periodCapacities()){
+  const duration=Math.max(0,+estimate||0);
+  return calendarPeriods[capacities.findIndex((capacity,index)=>load[index]<capacity&&load[index]+duration<=capacity)][0];
+}
+function calendarPlan(tasks,capacities=periodCapacities()){
+  const periods=new Map(),load=[0,0,0];
+  const entries=tasks.slice().sort(order).map(task=>{
+    const inherited=calendarPeriods.some(([id])=>id===task.calPeriod)?task.calPeriod:null;
+    const subtasks=(task.chk||[]).map(sub=>({item:sub,period:sub.calPeriod,estimate:sub.e}));
+    return {item:task,period:inherited,estimate:Math.max(0,(+task.est||0)-subtasks.reduce((sum,sub)=>sum+(+sub.estimate||0),0)),subtasks};
+  });
+  const put=(entry,period)=>{
+    periods.set(entry.item,period);
+    load[calendarPeriods.findIndex(([id])=>id===period)]+=Math.max(0,+entry.estimate||0);
+  };
+  for(const entry of entries){
+    if(entry.period)put(entry,entry.period);
+    for(const sub of entry.subtasks)if(calendarPeriods.some(([id])=>id===sub.period))put(sub,sub.period);
+  }
+  for(const entry of entries){
+    if(!periods.has(entry.item)){
+      const inheritedHours=entry.subtasks.filter(sub=>!periods.has(sub.item)).reduce((sum,sub)=>sum+(+sub.estimate||0),0);
+      put(entry,freeCalendarPeriod(load,entry.estimate+inheritedHours,capacities));
+    }
+    for(const sub of entry.subtasks)if(!periods.has(sub.item))put(sub,periods.get(entry.item));
+  }
+  return {periods,load};
+}
+function autoCalendarPeriod(date,estimate,exclude){
+  return freeCalendarPeriod(calendarPlan(S.tasks.filter(task=>task!==exclude&&task.date===date)).load,estimate);
+}
 function renderCal(){
   const a=calStart(),td=iso(new Date()),c=cap(),lead=(a.getDay()+6)%7;
   const last=new Date(a.getFullYear(),a.getMonth()+1,0).getDate();
@@ -1379,7 +1426,15 @@ function renderCal(){
     const k=iso(d),scheduled=S.tasks.filter(t=>t.date===k&&inWs(t));
     const ts=groupTaskCards(scheduled.filter(pass).sort(order)),h=scheduled.reduce((x,t)=>x+(+t.est||0),0),we=d.getDay()%6===0;
     const complete=scheduled.length>0&&scheduled.every(t=>t.status==='done');
-    return `<div class="cc${we?' we':''}${k<td?' past':''}${complete?' day-complete':''}${k===td?' today':''}" data-date="${k}"${k===td?' aria-current="date"':''}><div class="cch"><b>${d.getDate()}${d.getDate()===1||d===days[0]?'/'+(d.getMonth()+1):''}</b>${k===td?'<span class="cal-today-label">Hôm nay</span>':''}${h?`<span class="num${h>c?' hi':''}">${fmtH(h)}/${fmtH(c)}</span>`:''}<button type="button" class="cal-add" data-cal-add="${k}" aria-label="Thêm task ngày ${k}">+</button></div>${ts.map(({task,entries})=>chip(task)+entries.map(t=>(t.chk||[]).map((x,i)=>`<button type="button" class="ct cal-sub${x.d||t.status==='done'?' done':''}" draggable="true" data-cal-sub="${esc(t.id)}:${i}" data-id="${esc(t.id)}" style="--tc:${keyCol(t)}" title="${esc(t.title)}"><span>${esc(x.t)}</span>${x.e?`<span class="num">${fmtH(x.e)}</span>`:''}</button>`).join('')).join('')).join('')}</div>`};
+    const {periods}=calendarPlan(S.tasks.filter(task=>task.date===k));
+    const sections=calendarPeriods.map(([period,label])=>{
+      const items=ts.map(({task,entries})=>(periods.get(task)===period?chip(task):'')+
+        entries.map(t=>(t.chk||[]).map((x,i)=>periods.get(x)===period?
+          `<button type="button" class="ct cal-sub${x.d||t.status==='done'?' done':''}${t.runFrom&&t.cur===i?' sub-running':''}" draggable="true" data-cal-sub="${esc(t.id)}:${i}" data-id="${esc(t.id)}" style="--tc:${keyCol(t)}" title="${esc(t.title)}"><span>${esc(x.t)}</span>${x.e?`<span class="num">${fmtH(x.e)}</span>`:''}</button>`:'').join('')).join('')).join('');
+      return `<div class="cal-period" data-cal-period="${period}"><div class="cal-period-head"><span>${label}</span><button type="button" class="cal-add" data-cal-add="${k}" aria-label="Thêm task buổi ${label.toLowerCase()} ngày ${k}">+</button></div>${items}</div>`;
+    }).join('');
+    return `<div class="cc${we?' we':''}${k<td?' past':''}${complete?' day-complete':''}${k===td?' today':''}" data-date="${k}"${k===td?' aria-current="date"':''}><div class="cch"><b>${d.getDate()}${d.getDate()===1||d===days[0]?'/'+(d.getMonth()+1):''}</b>${k===td?'<span class="cal-today-label">Hôm nay</span>':''}${h?`<span class="num${h>c?' hi':''}">${fmtH(h)}/${fmtH(c)}</span>`:''}</div>${sections}</div>`;
+  };
   const back=S.tasks.filter(t=>!t.date&&pass(t)),late=S.tasks.filter(t=>t.date&&t.date<td&&t.status!=='done');
   const bl=(t,l)=>`<div class="bl${l?' late':''}" draggable="true" data-key="${esc(t.title.trim().toLowerCase())}" data-id="${esc(t.id)}"><span>${esc(t.title)}</span><span class="num">${l?pd(t.date).getDate()+'/'+(pd(t.date).getMonth()+1):(+t.est?fmtH(t.est):'')}</span></div>`;
   $('cal').classList.toggle('ctmin',!!S.ctf);$('cal').innerHTML=`${calTodo(days,td)}
@@ -1753,7 +1808,7 @@ $('board').addEventListener('click',e=>{
   const fb=e.target.closest('[data-fold]'),op=e.target.closest('[data-open]');
   if(fb||op){S.fold=S.fold||[0,0,0,0,0];S.fold[+(fb?fb.dataset.fold:op.dataset.open)]=fb?1:0;save();render();return}
   const sst=e.target.closest('[data-subst]');if(sst){const t=T(sst.closest('.card').dataset.id),i=+sst.dataset.subst;if(!t)return;subStT=[t.id,i];menuKey='subst';const m=$('menu'),cur=subSt(t,t.chk[i],i);m.classList.remove('wide');
-    m.innerHTML='<h4>Trạng thái subtask</h4>'+Object.entries(STN).map(([k,v])=>`<button data-setsst="${k}" class="stp s-${k}${k===cur?' cur':''}"><i></i>${v}${k===cur?' ✓':''}</button>`).join('');const r=sst.getBoundingClientRect();m.classList.add('on');m.style.top=Math.min(innerHeight-m.offsetHeight-8,r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,r.left))+'px';return}
+    m.innerHTML='<h4>Trạng thái subtask</h4>'+Object.entries(STN).map(([k,v])=>`<button data-setsst="${k}" class="stp s-${k}${k===cur?' cur':''}"><i></i>${v}${k===cur?' ✓':''}</button>`).join('');const r=sst.getBoundingClientRect();m.classList.add('on');m.style.top=Math.max(8,Math.min(innerHeight-m.offsetHeight-8,r.bottom+6))+'px';m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,r.left))+'px';return}
   const sse=e.target.closest('[data-subest]');if(sse){const t=T(sse.closest('.card').dataset.id),i=+sse.dataset.subest;if(!t)return;const x=t.chk[i],inp=document.createElement('input');inp.className='sesti';inp.value=x.e?fmtH(x.e):'';inp.placeholder='1h';sse.replaceWith(inp);inp.focus();inp.select();
     const done=ok=>{if(inp._d)return;inp._d=1;if(ok){const v=inp.value.trim();x.e=v?(parseEst(v)||undefined):undefined;ckEst(t);touch();save()}render()};inp.onkeydown=ev=>{if(ev.key==='Enter')done(1);if(ev.key==='Escape')done(0)};inp.onblur=()=>done(1);return}
   const spl=e.target.closest('[data-subplay]');if(spl){const t=T(spl.closest('.card').dataset.id),i=+spl.dataset.subplay;if(t){toggleSubTimer(t,i);touch();save();render()}return}
@@ -1884,18 +1939,31 @@ $('searchResults').onclick=e=>{const result=e.target.closest('[data-search-id]')
 $('wPrev').onclick=()=>shift(-1);$('wNext').onclick=()=>shift(1);$('wNow').onclick=()=>{S.wk=0;S.cm=0;S.dd=0;save();render()};
 let calId=null,calKey=null,calSub=null;
 $('cal').addEventListener('dragstart',e=>{const c=e.target.closest('.ct');if(c){calId=c.dataset.id;calSub=c.dataset.calSub||null;e.dataTransfer.setData('text/plain',calSub||calId);return}const b=e.target.closest('.bl');if(b){if(b.classList.contains('late'))calId=b.dataset.id;else calKey=b.dataset.key}});
-$('cal').addEventListener('dragend',()=>{calId=calKey=calSub=null;document.querySelectorAll('.cc.over').forEach(x=>x.classList.remove('over'))});
-$('cal').addEventListener('dragover',e=>{const c=e.target.closest('.cc');if(!c||!(calId||calKey))return;e.preventDefault();document.querySelectorAll('.cc.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')});
-$('cal').addEventListener('drop',e=>{const c=e.target.closest('.cc');if(!c)return;e.preventDefault();const d=c.dataset.date;
-  if(calSub){const r=ckRef(calSub);if(r){ckMove(r.o,r.i,d);touch();save()}}
-  else if(calKey){schedule(calKey,d)}else if(calId){const t=T(calId);if(t){t.date=d;t.order=now();touch();save()}}calId=calKey=calSub=null;render()});
+const clearCalendarDrop=()=>document.querySelectorAll('.cc.over,.cal-period.over').forEach(node=>node.classList.remove('over'));
+$('cal').addEventListener('dragend',()=>{calId=calKey=calSub=null;clearCalendarDrop()});
+$('cal').addEventListener('dragover',e=>{
+  const target=e.target.closest('.cal-period,.cc');
+  if(!target||!(calId||calKey))return;
+  e.preventDefault();clearCalendarDrop();target.classList.add('over');
+});
+$('cal').addEventListener('drop',e=>{
+  const cell=e.target.closest('.cc');if(!cell||!(calId||calKey))return;
+  e.preventDefault();
+  const date=cell.dataset.date,slot=e.target.closest('.cal-period')?.dataset.calPeriod;
+  if(calSub){
+    const ref=ckRef(calSub),sub=ref?.o.chk?.[ref.i];
+    if(sub){const period=slot||autoCalendarPeriod(date,sub.e);ckMove(ref.o,ref.i,date);sub.calPeriod=period;touch();save()}
+  }else if(calKey){schedule(calKey,date,slot??null)}
+  else{const task=T(calId);if(task){task.calPeriod=slot||autoCalendarPeriod(date,task.est,task);task.date=date;task.order=now();touch();save()}}
+  calId=calKey=calSub=null;clearCalendarDrop();render();
+});
 $('cal').addEventListener('click',e=>{
   const add=e.target.closest('[data-cal-add]');
-  if(add){const cell=add.closest('.cc'),form=document.createElement('form');form.className='cal-quick';
+  if(add){const cell=add.closest('.cc'),period=add.closest('.cal-period'),form=document.createElement('form');form.className='cal-quick';
     form.innerHTML='<input name="title" aria-label="Tên task" placeholder="Tên task" required><button>Lưu</button>';
-    cell.querySelector('.cal-quick')?.remove();cell.querySelector('.cch').after(form);form.elements.title.focus();
+    cell.querySelector('.cal-quick')?.remove();period.querySelector('.cal-period-head').after(form);form.elements.title.focus();
     form.onsubmit=ev=>{ev.preventDefault();const fields=validateNewTask(form.elements.title);if(!fields)return;
-      S.tasks.push({id:uid(),...fields,date:add.dataset.calAdd,est:0,urg:1,status:'todo',spent:0,order:now()});touch();save();render()};
+      S.tasks.push({id:uid(),...fields,date:add.dataset.calAdd,calPeriod:period.dataset.calPeriod,est:0,urg:1,status:'todo',spent:0,order:now()});touch();save();render()};
     form.onkeydown=ev=>{if(ev.key==='Escape'){form.remove();add.focus()}};return
   }
   const cf=e.target.closest('[data-ctf]');if(cf){S.ctf=cf.dataset.ctf==='1';save();render();return}const cc=e.target.closest('[data-cid]');if(cc){const t=T(cc.dataset.cid);t&&openEdit(t);return}const bl=e.target.closest('.bl[data-id]');if(bl){const t=T(bl.dataset.id);t&&openEdit(t);return}
@@ -1948,7 +2016,7 @@ let newCol=0;
 const tagChips=ids=>(ids||[]).map(id=>(S.tags||[]).find(x=>x.id===id)).filter(Boolean).map(x=>`<span class="tg" style="background:${x.color}">${esc(x.name)}</span>`).join('');
 let tagTask=null;
 function drawTagMenu(){const t=T(tagTask);if(!t)return closeMenu();const m=$('menu'),on=new Set(t.tags||[]);
-  m.innerHTML=`<h4>Chọn một tag cho task</h4>${(S.tags||[]).map(x=>`<div class="trow"><button data-tg="${x.id}"><span class="ck${on.has(x.id)?' on':''}">${on.has(x.id)?'✓':''}</span><span class="tg" style="background:${x.color}">${esc(x.name)}</span></button><button data-tcol="${x.id}" aria-label="Sửa tên và màu tag ${esc(x.name)}" title="Sửa tên và màu"><i class="swc" style="background:${x.color}"></i></button><button data-tdel="${x.id}" aria-label="Xoá tag ${esc(x.name)}" title="Xoá tag">×</button></div>`).join('')||'<p class="tnone">Chưa có tag nào — tạo tag đầu tiên bên dưới</p>'}
+  m.innerHTML=`<h4>Chọn một tag cho task</h4>${ckGroup(t).some(item=>item.tags?.length)?'<button type="button" data-clear-tag>Bỏ tag khỏi task</button>':''}${(S.tags||[]).map(x=>`<div class="trow"><button data-tg="${x.id}"><span class="ck${on.has(x.id)?' on':''}">${on.has(x.id)?'✓':''}</span><span class="tg" style="background:${x.color}">${esc(x.name)}</span></button><button data-tag-edit="${esc(x.id)}" aria-label="Sửa tên và màu tag ${esc(x.name)}"><i class="swc" style="background:${x.color}"></i>Sửa</button><button data-tdel="${x.id}" aria-label="Xoá tag ${esc(x.name)}" title="Xoá tag">×</button></div>`).join('')||'<p class="tnone">Chưa có tag nào — tạo tag đầu tiên bên dưới</p>'}
    <hr><div class="tmk"><input id="tNew" placeholder="Tên tag mới" maxlength="24" autocomplete="off"><button class="pri" id="tAdd">Tạo</button></div>
    <div class="pal">${TCOL.map((c,i)=>`<button data-pc="${i}" class="${i===newCol?'on':''}" aria-label="Chọn màu ${i+1}" style="background:${c}"></button>`).join('')}</div>`;}
 /* chọn trạng thái ngay trên card */
@@ -2043,7 +2111,7 @@ function editTag(tag){
 }
 function createTag(){const inp=$('tNew'),n=inp&&inp.value.trim();if(!n){inp&&inp.focus();return}
   let x=S.tags.find(g=>g.name.toLowerCase()===n.toLowerCase());if(!x){x={id:'t'+uid(),name:n,color:TCOL[newCol]};S.tags.push(x);newCol=(newCol+1)%TCOL.length}
-  const t=T(tagTask);if(t)t.tags=[x.id];touch();save();render();drawTagMenu();$('tNew').focus()}
+  const t=T(tagTask);if(t)ckGroup(t).forEach(item=>{item.tags=[x.id]});touch();save();render();drawTagMenu();$('tNew').focus()}
 $('menu').addEventListener('keydown',e=>{if(e.target.id==='tNew'&&e.key==='Enter'){e.preventDefault();createTag()}});
 /* ---- ước lượng nhanh ---- */
 function openEst(btn,id){const t=T(id);if(!t)return;tagTask=id;menuKey='est';const m=$('menu');
@@ -2119,11 +2187,12 @@ $('menu').addEventListener('click',e=>{
   const sb=e.target.closest('[data-setst]');if(sb){const t=T(tagTask);if(t)setStatus(t,sb.dataset.setst);$('menu').classList.remove('on');menuKey=null;return}
   if(e.target.closest('#tAdd')){createTag();return}
   const pc=e.target.closest('[data-pc]');if(pc){newCol=+pc.dataset.pc;const v=$('tNew').value;drawTagMenu();$('tNew').value=v;$('tNew').focus();return}
-  const tc2=e.target.closest('[data-tcol]');if(tc2){const x=S.tags.find(g=>g.id===tc2.dataset.tcol);if(x)editTag(x);return}
+  if(e.target.closest('[data-clear-tag]')){const t=T(tagTask);if(t){ckGroup(t).forEach(item=>{item.tags=[]});touch();save();render();drawTagMenu()}return}
+  const tc2=e.target.closest('[data-tag-edit]');if(tc2){const x=S.tags.find(g=>g.id===tc2.dataset.tagEdit);if(x)editTag(x);return}
   const tg=e.target.closest('[data-tg]'),td=e.target.closest('[data-tdel]');
-  if(tg){const t=T(tagTask);if(t){const id=tg.dataset.tg;t.tags=t.tags?.[0]===id?[]:[id];touch();save();render();drawTagMenu()}return}
+  if(tg){const t=T(tagTask);if(t){const id=tg.dataset.tg;const clear=t.tags?.[0]===id;ckGroup(t).forEach(item=>{item.tags=clear?[]:[id]});touch();save();render();drawTagMenu()}return}
   if(td){const x=S.tags.find(g=>g.id===td.dataset.tdel),n=S.tasks.filter(t=>(t.tags||[]).includes(x.id)).length;closeMenu();
-    confirmBox('Xoá tag "'+x.name+'"?',n?'Tag sẽ được gỡ khỏi '+n+' task. Task vẫn giữ nguyên.':'Tag chưa gắn vào task nào.','Xoá tag',()=>{S.tags=S.tags.filter(g=>g!==x);S.tasks.forEach(t=>{if(t.tags)t.tags=t.tags.filter(i=>i!==x.id)})});return}
+    confirmBox('Xoá tag "'+x.name+'"?',n?'Tag sẽ được gỡ khỏi '+n+' task. Task vẫn giữ nguyên.':'Tag chưa gắn vào task nào.','Xoá tag',()=>{S.tags=S.tags.filter(g=>g!==x);S.tasks.forEach(t=>{if(t.tags)t.tags=t.tags.filter(i=>i!==x.id)});wsList().forEach(w=>{w.tags=w.tags.filter(id=>id!==x.id)});if(S.ftag===x.id)S.ftag=''});return}
   const b=e.target.closest('[data-m]');if(!b||b.disabled)return;const k=menuKey,a=b.dataset.m,todo=k===TODO;closeMenu();
   const list=todo?S.tasks.filter(inView):S.tasks.filter(t=>t.day===k);
   if(a==='bulk'){closeMenu();openBulk(k);return}
@@ -2459,11 +2528,11 @@ $('bkf').onsubmit=e=>{e.preventDefault();const R=bulkRows();if(!R.length)return;
   $('bulk').classList.remove('on');touch();save();render()};
 // xếp task từ Todo vào ngày
 let pend=null;
-function schedule(key,date){
+function schedule(key,date,calendarSlot){
   const g=S.tasks.filter(t=>t.title.trim().toLowerCase()===key);if(!g.length)return;
   if(g.some(t=>t.date===date&&t.status!=='done'))return; // đã có ở ngày đó
   const free=g.find(t=>!t.date&&t.status==='todo'&&!t.spent)||g.find(t=>t.date&&t.date<iso(monday())&&t.status!=='done');
-  pend={g,date,free};
+  pend={g,date,free,calendarSlot};
   $('sH').textContent='Xếp vào '+dLbl(date);$('sT').textContent=g[0].title;
   $('sE').value=free&&+free.est?fmtH(free.est):'';$('sC').value=free&&free.chk?free.chk.map(x=>x.t).join('\n'):'';$('ss').classList.add('on');setTimeout(()=>{$('sE').focus();$('sE').select()},30);
 }
@@ -2471,9 +2540,10 @@ const closeS=()=>{$('ss').classList.remove('on');pend=null};
 $('sX').onclick=closeS;
 $('ss').addEventListener('click',e=>{if(e.target.id==='ss')closeS()});
 $('sQ').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){$('sE').value=b.dataset.h;$('sE').focus()}});
-$('sf').onsubmit=e=>{e.preventDefault();if(!pend)return;const {g,date,free}=pend,est=parseEst($('sE').value)||0,chk=$('sC').value.split('\n').map(x=>x.replace(/^\s*[-*•\[\]x ]*\s*/i,'').trim()).filter(Boolean).map(t=>({t,d:false}));
-  if(free){free.date=date;free.est=est;free.order=now();if(chk.length)free.chk=chk}
-  else S.tasks.push({id:uid(),title:g[0].title,key:g[0].key,desc:g[0].desc,deadline:g[0].deadline,tags:[...(g[0].tags||[])],chk:chk.length?chk:undefined,est,urg:Math.max(...g.map(t=>t.urg)),date,day:-1,status:'todo',startAt:null,endAt:null,spent:0,runFrom:null,order:now()});
+$('sf').onsubmit=e=>{e.preventDefault();if(!pend)return;const {g,date,free,calendarSlot}=pend,est=parseEst($('sE').value)||0,chk=$('sC').value.split('\n').map(x=>x.replace(/^\s*[-*•\[\]x ]*\s*/i,'').trim()).filter(Boolean).map(t=>({t,d:false}));
+  const calPeriod=calendarSlot===undefined?undefined:calendarSlot||autoCalendarPeriod(date,est,free);
+  if(free){free.date=date;if(calPeriod)free.calPeriod=calPeriod;free.est=est;free.order=now();if(chk.length)free.chk=chk}
+  else S.tasks.push({id:uid(),title:g[0].title,key:g[0].key,desc:g[0].desc,deadline:g[0].deadline,tags:[...(g[0].tags||[])],chk:chk.length?chk:undefined,est,urg:Math.max(...g.map(t=>t.urg)),date,calPeriod,day:-1,status:'todo',startAt:null,endAt:null,spent:0,runFrom:null,order:now()});
   touch();save();closeS();render()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pend)closeS()});
 // bấm Start ở Todo: luôn tính cho hôm nay — dùng task của hôm nay, hoặc kéo task chưa xếp/trễ sang hôm nay, hoặc tạo task mới cho hôm nay
