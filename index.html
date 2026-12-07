@@ -141,7 +141,7 @@ h1{font-size:clamp(26px,3.4vw,36px);line-height:1.05;margin:0;font-weight:600;le
 .pal{display:flex;gap:6px;padding:8px 2px 2px}.pal button{width:22px;height:22px;min-height:22px;padding:0;border-radius:50%;border:2px solid transparent;flex:none}
 .pal button.on{border-color:var(--card);box-shadow:0 0 0 2px var(--ink)}.menu .pal button:hover{background:inherit;filter:brightness(1.1)}
 .swc{width:14px;height:14px;border-radius:50%;display:block}.trow [data-tcol]{width:32px;flex:none;justify-content:center}.tnone{margin:4px 10px;font-size:13px;color:var(--mute)}
-.trow{display:flex;align-items:center;gap:2px}.trow [data-tg]{flex:1;gap:8px}.trow [data-tdel]{width:32px;flex:none;justify-content:center;color:var(--mute)}
+.trow{display:flex;align-items:center;gap:2px}.trow [data-tg]{flex:1;gap:8px}.trow :is([data-tag-delete],[data-tag-remove]){width:32px;flex:none;justify-content:center;color:var(--mute)}
 .ck{width:16px;height:16px;border:1.5px solid var(--mute);border-radius:4px;display:grid;place-items:center;font-size:11px;flex:none}
 .ck.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .menu input{width:100%;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 10px;font-size:15px;margin-top:4px}
@@ -164,7 +164,7 @@ header{align-items:center}
 .cch{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--mute);padding:0 2px 2px}
 .cch b{font-size:15px;color:var(--ink)}.cch .hi{color:var(--u3);font-weight:600}
 .ct{font-size:12.5px;line-height:1.3;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--ok);border-radius:6px;padding:4px 6px;cursor:grab;display:flex;gap:6px;justify-content:space-between}
-.ct span:first-child{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ct>span:first-child{min-width:0;overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .ct.done{opacity:.55}.ct.done span:first-child{text-decoration:line-through}.ct.run{border-color:var(--acc);border-left-color:var(--acc);background:var(--acc2)}
 .ct .num{color:var(--mute);flex:none}
 .side{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;position:sticky;top:16px}
@@ -629,6 +629,7 @@ body.stats-view :is(#vSeg,#searchTask,#stats,#note,#bk){display:none}
 .subc.run .stx,.pkci.sub-running input[data-cke]{font-weight:700}
 .task-sessions{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
 .task-sessions button{font-size:12px;padding:3px 6px}
+.board:not(.dayb) .col[data-day]:not(.todo) .task-sessions{display:none}
 </style>
 <style>
 .cc .cal-period{min-height:38px;padding:4px 0 2px;border-top:1px solid var(--line)}
@@ -661,6 +662,7 @@ body.stats-view :is(#vSeg,#searchTask,#stats,#note,#bk){display:none}
 .todo-date-chip{border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);padding:4px 10px;font-size:12px;cursor:pointer}
 .todo-date-chip[aria-pressed="true"]{border-color:var(--acc);background:var(--acc2);color:var(--ink);font-weight:650}
 .todo-undated-subtasks{grid-column:1/-1;margin:4px 0;padding-left:20px;font-size:12px;color:var(--ink);overflow-wrap:anywhere}
+.todo-undated-subtasks [data-todo-sub]{cursor:grab}
 .todo-undated-subtasks .done{text-decoration:line-through;color:var(--mute)}
 </style>
 <style>#cal>.cg{overflow-anchor:none}</style>
@@ -685,7 +687,6 @@ header:has(#headerTimer:not([hidden])) #wsSeg{margin-left:0!important}
 #headerTimerStop svg{width:20px;height:20px;fill:currentColor}
 </style>
 <style>.period-board-load{white-space:nowrap}.period-board-load.over{color:var(--u3)}.period-board-done{font-size:12px;color:var(--mute)}.period-board-done b{color:var(--ink)}</style>
-<style>.ct .cal-progress{display:inline-block;padding:0 4px;border-radius:4px;background:var(--card);color:var(--ink);font-weight:750;white-space:nowrap}</style>
 <style>
 #pStart{width:40px;height:40px;min-height:40px;flex:0 0 40px;padding:0}
 #cal>.cg{overflow:auto;max-height:calc(100dvh - 104px)}
@@ -693,6 +694,14 @@ header:has(#headerTimer:not([hidden])) #wsSeg{margin-left:0!important}
 .cgi>.cc>.cch{position:sticky;top:36px;z-index:4;align-self:start}
 .cgi>.cc.today>.cch{background:color-mix(in srgb,var(--acc) 24%,var(--card))}
 </style>
+<style>
+.card .pills .pill,.subc .spills.pills .pill{height:26px;min-height:26px;padding:0 5px;gap:3px;font-size:12px}
+.card .pills .pill svg,.subc .spills.pills .pill svg{width:14px;height:14px}
+.card .pills .pill.priority-flag,.card .pills .pill:is([data-a="end"],[data-ck]):not(.ok){width:28px;min-width:28px;justify-content:center;padding:0}
+.card .pills .tpill button,.subc .spills.pills .tpill button{min-height:24px;padding:0 5px}
+.card .pills .pill.tgp .tg{font-size:11px;padding:0 6px}
+</style>
+<link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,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">
 </head>
 <body>
 <nav class="work-nav" aria-label="Menu chính"><button type="button" data-work-view="task"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 8v8m6-8v5"/></svg>Quản lý task</button><button type="button" data-work-view="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8v-6"/></svg>Thống kê</button><button type="button" data-work-view="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 6h4"/></svg>Nhật ký</button></nav>
@@ -1249,7 +1258,7 @@ const todoDateChip=()=>`<button type="button" class="todo-date-chip" data-todo-n
 const todoUnscheduled=()=>S.tasks.filter(t=>!t.date&&pass(t));
 function todoUnscheduledSubs(tasks){
   if(!S.todoNoDate)return '';
-  const items=tasks.filter(t=>!t.date).flatMap(t=>(t.chk||[]).map(sub=>`<li${sub.d?' class="done"':''}>${esc(sub.t)}</li>`));
+  const items=tasks.filter(t=>!t.date).flatMap(t=>(t.chk||[]).map((sub,index)=>`<li draggable="true" data-todo-sub data-sub="${esc(t.id)}:${index}"${sub.d?' class="done"':''}>${esc(sub.t)}</li>`));
   return items.length?`<ul class="todo-undated-subtasks" aria-label="Subtask chưa xếp ngày">${items.join('')}</ul>`:'';
 }
 document.addEventListener('click',event=>{
@@ -1546,7 +1555,7 @@ function periodCols(){
       }
     }
   }
-  return todoCol(visible.concat(S.tasks.filter(t=>!t.date&&dayRangeMatch(t,range)&&pass(t))))+
+  return todoCol(visible.concat(S.tasks.filter(t=>!t.date&&pass(t))))+
     calendarPeriods.map(([period,label],index)=>{
       const {cards,estimate,done}=columns.get(period),title=period==='eve'?'Tối · 18–23h':label;
       const limit=limits[index];
@@ -1597,8 +1606,8 @@ function renderCal(){
   const last=new Date(a.getFullYear(),a.getMonth()+1,0).getDate();
   const days=Array.from({length:Math.ceil((last+lead)/7)*7},(_,i)=>addD(a,i-lead));
   const W=['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','CN'];
-  const chip=(t,displayEstimate)=>{const tc0=((S.tags||[]).find(x=>x.id===(t.tags||[])[0])||{}).color,dg=t.status!=='done'&&(t.runFrom||stOf(t)==='doing'||stOf(t)==='review'||stOf(t)==='handoff'),pc=+t.est?Math.min(1,spent(t)/(t.est*3600e3)):1;
-   return `<div class="ct${t.status==='done'?' done':''}${t.runFrom?' run':''}" draggable="true" data-id="${esc(t.id)}" title="${esc(t.title)}${dg&&+t.est?' — đã làm '+Math.round(pc*100)+'%':''} — bấm để mở" style="${tc0?`--tc:${tc0};`:''}"><span>${esc(t.title)}</span><span class="num">${dg&&+t.est?`<b class="cal-progress">${Math.round(pc*100)}%</b> `:''}${displayEstimate?fmtH(displayEstimate):''}</span></div>`};
+  const chip=(t,displayEstimate)=>{const tc0=((S.tags||[]).find(x=>x.id===(t.tags||[])[0])||{}).color;
+   return `<div class="ct${t.status==='done'?' done':''}${t.runFrom?' run':''}" draggable="true" data-id="${esc(t.id)}" title="${esc(t.title)} — bấm để mở" style="${tc0?`--tc:${tc0};`:''}"><span>${esc(t.title)}</span><span class="num">${displayEstimate?fmtH(displayEstimate):''}</span></div>`};
   const cell=d=>{
     const k=iso(d),all=S.tasks.filter(t=>t.date===k),scheduled=all.filter(pass);
     scheduled.sort(order);
@@ -2055,6 +2064,23 @@ $('board').addEventListener('submit',e=>{
   touch();save();render();
   const nf=document.querySelector(`.add[data-day="${f.dataset.day}"] input`);nf&&nf.focus();
 });
+function periodDropDate(){
+  const [from,to]=activeDayRange(),today=iso(new Date());
+  return from&&today<from?from:to&&today>to?to:today;
+}
+function dropTodoInPeriod(key,column,y){
+  const date=periodDropDate(),slot=column.dataset.period;
+  const matches=S.tasks.filter(task=>task.title.trim().toLowerCase()===key&&pass(task));
+  const task=matches.find(t=>t.date===date&&t.status!=='done')||matches.find(t=>!t.date&&t.status!=='done');
+  if(!task){schedule(key,date,slot);return}
+  const unscheduled=!task.date;
+  task.date=date;
+  if(unscheduled){
+    task.calPeriod=slot;
+    for(const sub of task.chk||[])sub.calPeriod=slot;
+  }
+  reorderPeriodItem(task,task,slot,column,y);touch();save();render();
+}
 function reorderPeriodItem(task,item,period,column,y){
   if(item!==task)item.calPeriod=period;
   else{
@@ -2074,11 +2100,18 @@ function reorderPeriodItem(task,item,period,column,y){
 }
 // kéo subtask sang ngày khác: subtask chuyển sang task cùng mã/tên của ngày đó (tạo nếu chưa có)
 let dragSub=null;
-$('board').addEventListener('dragstart',e=>{const sc=e.target.closest&&e.target.closest('.subc[data-sub]');if(!sc)return;e.stopPropagation();dragSub=sc.dataset.sub;sc.classList.add('drag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragSub)}catch(_){}},true);
+$('board').addEventListener('dragstart',e=>{const sc=e.target.closest&&e.target.closest('.subc[data-sub],[data-todo-sub]');if(!sc)return;e.stopPropagation();dragSub=sc.dataset.sub;sc.classList.add('drag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragSub)}catch(_){}},true);
 $('board').addEventListener('dragover',e=>{if(!dragSub)return;const c=e.target.closest('.col[data-day],.col[data-period]');if(!c)return;e.preventDefault();e.stopPropagation();document.querySelectorAll('.col.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')},true);
-$('board').addEventListener('drop',e=>{if(!dragSub)return;const c=e.target.closest('.col[data-day],.col[data-period]');e.preventDefault();e.stopPropagation();const r=ckRef(dragSub);dragSub=null;document.querySelectorAll('.col.over,.subc.drag').forEach(x=>x.classList.remove('over','drag'));
-  if(!c||!r)return;if(c.dataset.period){reorderPeriodItem(r.o,r.o.chk[r.i],c.dataset.period,c,e.clientY);touch();save();render();return}const di=+c.dataset.day,date=di>=0?dayDate(di):'';if((r.o.date||'')===date)return;ckMove(r.o,r.i,date);touch();save();render()},true);
-$('board').addEventListener('dragend',()=>{if(dragSub){dragSub=null;document.querySelectorAll('.col.over,.subc.drag').forEach(x=>x.classList.remove('over','drag'))}},true);
+$('board').addEventListener('drop',e=>{if(!dragSub)return;const c=e.target.closest('.col[data-day],.col[data-period]');e.preventDefault();e.stopPropagation();const r=ckRef(dragSub);dragSub=null;document.querySelectorAll('.col.over,.subc.drag,[data-todo-sub].drag').forEach(x=>x.classList.remove('over','drag'));
+  if(!c||!r)return;if(c.dataset.period){
+    let owner=r.o;const sub=owner.chk[r.i];
+    if(!owner.date){
+      ckMove(owner,r.i,periodDropDate());
+      owner=S.tasks.find(task=>task.chk?.includes(sub))||owner;
+    }
+    reorderPeriodItem(owner,sub,c.dataset.period,c,e.clientY);touch();save();render();return
+  }const di=+c.dataset.day,date=di>=0?dayDate(di):'';if((r.o.date||'')===date)return;ckMove(r.o,r.i,date);touch();save();render()},true);
+$('board').addEventListener('dragend',()=>{if(dragSub){dragSub=null;document.querySelectorAll('.col.over,.subc.drag,[data-todo-sub].drag').forEach(x=>x.classList.remove('over','drag'))}},true);
 // kéo thả giữa các ngày
 let dragId=null,dragKey=null;
 $('board').addEventListener('dragstart',e=>{const r=e.target.closest('.row[data-key]');if(r){dragKey=r.dataset.key;r.classList.add('drag');e.dataTransfer.effectAllowed='copy';try{e.dataTransfer.setData('text/plain',dragKey)}catch(_){}return}
@@ -2099,8 +2132,7 @@ $('board').addEventListener('drop',e=>{
   e.preventDefault();column.classList.remove('over');
   const slot=column.dataset.period;
   if(dragKey){
-    const [from,to]=activeDayRange(),today=iso(new Date());
-    schedule(dragKey,from&&today<from?from:to&&today>to?to:today,slot);
+    dropTodoInPeriod(dragKey,column,e.clientY);
   }else{
     const task=T(dragId);
     if(task){reorderPeriodItem(task,task,slot,column,e.clientY);touch();save();render()}
@@ -2198,7 +2230,7 @@ $('calendarMode').addEventListener('click',event=>{
   S.calMode=button.dataset.calMode;save();renderWeek();
 });
 let calId=null,calKey=null,calSub=null;
-$('cal').addEventListener('dragstart',e=>{const c=e.target.closest('.ct');if(c){calId=c.dataset.id;calSub=c.dataset.calSub||null;e.dataTransfer.setData('text/plain',calSub||calId);return}const b=e.target.closest('.bl');if(b){if(b.classList.contains('late'))calId=b.dataset.id;else calKey=b.dataset.key}});
+$('cal').addEventListener('dragstart',e=>{const sub=e.target.closest('[data-todo-sub]');if(sub){calSub=sub.dataset.sub;calId=ckRef(calSub)?.o.id;e.dataTransfer.setData('text/plain',calSub);return}const c=e.target.closest('.ct');if(c){calId=c.dataset.id;calSub=c.dataset.calSub||null;e.dataTransfer.setData('text/plain',calSub||calId);return}const b=e.target.closest('.bl');if(b){if(b.classList.contains('late'))calId=b.dataset.id;else calKey=b.dataset.key}});
 const clearCalendarDrop=()=>document.querySelectorAll('.cc.over,.cal-period.over').forEach(node=>node.classList.remove('over'));
 $('cal').addEventListener('dragend',()=>{calId=calKey=calSub=null;clearCalendarDrop()});
 $('cal').addEventListener('dragover',e=>{
@@ -2276,7 +2308,7 @@ let newCol=0;
 const tagChips=ids=>(ids||[]).map(id=>(S.tags||[]).find(x=>x.id===id)).filter(Boolean).map(x=>`<span class="tg" style="background:${x.color}">${esc(x.name)}</span>`).join('');
 let tagTask=null;
 function drawTagMenu(){const t=T(tagTask);if(!t)return closeMenu();const m=$('menu'),on=new Set(t.tags||[]);
-  m.innerHTML=`<h4>Chọn một tag cho task</h4>${ckGroup(t).some(item=>item.tags?.length)?'<button type="button" data-clear-tag>Bỏ tag khỏi task</button>':''}${(S.tags||[]).map(x=>`<div class="trow"><button data-tg="${x.id}"><span class="ck${on.has(x.id)?' on':''}">${on.has(x.id)?'✓':''}</span><span class="tg" style="background:${x.color}">${esc(x.name)}</span></button><button data-tag-edit="${esc(x.id)}" aria-label="Sửa tên và màu tag ${esc(x.name)}"><i class="swc" style="background:${x.color}"></i>Sửa</button><button data-tdel="${x.id}" aria-label="Xoá tag ${esc(x.name)}" title="Xoá tag">×</button></div>`).join('')||'<p class="tnone">Chưa có tag nào — tạo tag đầu tiên bên dưới</p>'}
+  m.innerHTML=`<h4>Chọn một tag cho task</h4>${ckGroup(t).some(item=>item.tags?.length)?'<button type="button" data-clear-tag>Bỏ tag khỏi task</button>':''}${(S.tags||[]).map(x=>`<div class="trow"><button data-tg="${x.id}"><span class="ck${on.has(x.id)?' on':''}">${on.has(x.id)?'✓':''}</span><span class="tg" style="background:${x.color}">${esc(x.name)}</span></button><button data-tag-edit="${esc(x.id)}" aria-label="Sửa tên và màu tag ${esc(x.name)}"><i class="swc" style="background:${x.color}"></i>Sửa</button><button type="button" ${on.has(x.id)?'data-tag-remove':'data-tag-delete'}="${esc(x.id)}" aria-label="${on.has(x.id)?'Gỡ tag khỏi task':'Xoá tag khỏi danh sách'}: ${esc(x.name)}" title="${on.has(x.id)?'Gỡ khỏi task':'Xoá khỏi danh sách'}">×</button></div>`).join('')||'<p class="tnone">Chưa có tag nào — tạo tag đầu tiên bên dưới</p>'}
    <hr><div class="tmk"><input id="tNew" placeholder="Tên tag mới" maxlength="24" autocomplete="off"><button class="pri" id="tAdd">Tạo</button></div>
    <div class="pal">${TCOL.map((c,i)=>`<button data-pc="${i}" class="${i===newCol?'on':''}" aria-label="Chọn màu ${i+1}" style="background:${c}"></button>`).join('')}</div>`;}
 /* chọn trạng thái ngay trên card */
@@ -2455,11 +2487,11 @@ $('menu').addEventListener('click',e=>{
   const sb=e.target.closest('[data-setst]');if(sb){const t=T(tagTask);if(t)setStatus(t,sb.dataset.setst);$('menu').classList.remove('on');menuKey=null;return}
   if(e.target.closest('#tAdd')){createTag();return}
   const pc=e.target.closest('[data-pc]');if(pc){newCol=+pc.dataset.pc;const v=$('tNew').value;drawTagMenu();$('tNew').value=v;$('tNew').focus();return}
-  if(e.target.closest('[data-clear-tag]')){const t=T(tagTask);if(t){ckGroup(t).forEach(item=>{item.tags=[]});touch();save();render();drawTagMenu()}return}
+  if(e.target.closest('[data-clear-tag],[data-tag-remove]')){const t=T(tagTask);if(t){ckGroup(t).forEach(item=>{item.tags=[]});touch();save();render();drawTagMenu()}return}
   const tc2=e.target.closest('[data-tag-edit]');if(tc2){const x=S.tags.find(g=>g.id===tc2.dataset.tagEdit);if(x)editTag(x);return}
-  const tg=e.target.closest('[data-tg]'),td=e.target.closest('[data-tdel]');
+  const tg=e.target.closest('[data-tg]'),td=e.target.closest('[data-tag-delete]');
   if(tg){const t=T(tagTask);if(t){const id=tg.dataset.tg;const clear=t.tags?.[0]===id;ckGroup(t).forEach(item=>{item.tags=clear?[]:[id]});touch();save();render();drawTagMenu()}return}
-  if(td){const x=S.tags.find(g=>g.id===td.dataset.tdel),n=S.tasks.filter(t=>(t.tags||[]).includes(x.id)).length;closeMenu();
+  if(td){const x=S.tags.find(g=>g.id===td.dataset.tagDelete);if(!x)return;const n=S.tasks.filter(t=>(t.tags||[]).includes(x.id)).length;closeMenu();
     confirmBox('Xoá tag "'+x.name+'"?',n?'Tag sẽ được gỡ khỏi '+n+' task. Task vẫn giữ nguyên.':'Tag chưa gắn vào task nào.','Xoá tag',()=>{S.tags=S.tags.filter(g=>g!==x);S.tasks.forEach(t=>{if(t.tags)t.tags=t.tags.filter(i=>i!==x.id)});wsList().forEach(w=>{w.tags=w.tags.filter(id=>id!==x.id)});if(S.ftag===x.id)S.ftag=''});return}
   const b=e.target.closest('[data-m]');if(!b||b.disabled)return;const k=menuKey,a=b.dataset.m,todo=k===TODO;closeMenu();
   const list=todo?S.tasks.filter(inView):S.tasks.filter(t=>t.day===k);
