@@ -697,6 +697,14 @@ header:has(#headerTimer:not([hidden])) #wsSeg{margin-left:0!important}
 </style>
 <style>.period-board-load{white-space:nowrap}.period-board-load.over{color:var(--u3)}.period-board-done{font-size:12px;color:var(--mute)}.period-board-done b{color:var(--ink)}</style>
 <style>
+#calendarLink{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+#calendarLink strong{font-size:13px}#calendarLink small{color:var(--mute)}#calendarLink .cal-status{flex:1 1 100%;font-size:12px;color:var(--mute)}
+#calendarLink label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+body.hide-calendar-meetings [data-calendar-meeting]{display:none!important}
+.calendar-meeting{border-style:dashed!important;opacity:.9}
+.calendar-meeting-time{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+</style>
+<style>
 #pStart{width:40px;height:40px;min-height:40px;flex:0 0 40px;padding:0}
 #cal>.cg{overflow:auto;max-height:calc(100dvh - 104px)}
 .cgi>.dh{position:sticky;top:0;z-index:5;height:36px;padding:7px 10px;background:var(--panel)}
@@ -877,6 +885,13 @@ header:has(#headerTimer:not([hidden])) #wsSeg{margin-left:0!important}
     <div class="cr"><span class="ck2">Chuông</span><select id="cTone" aria-label="Kiểu chuông" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:0 8px;font-size:14px"></select><button type="button" id="cToneT">Nghe thử</button></div>
     <div class="cr"><span class="ck2">Thời gian</span><label>Tập trung <input type="number" id="cW" min="1" max="120"> phút</label><label>Nghỉ ngắn <input type="number" id="cB" min="0" max="60"> phút</label><label>Nghỉ dài <input type="number" id="cL" min="0" max="60"> phút</label></div>
     <form class="cr work-hours" id="workHours"><span class="ck2">Giờ làm</span><div class="work-hours-row"><span>Sáng</span><input type="time" id="workStart0" aria-label="Sáng bắt đầu" required><span>–</span><input type="time" id="workEnd0" aria-label="Sáng kết thúc" required></div><div class="work-hours-row"><span>Chiều</span><input type="time" id="workStart1" aria-label="Chiều bắt đầu" required><span>–</span><input type="time" id="workEnd1" aria-label="Chiều kết thúc" required></div><div class="work-hours-row"><span>Tối</span><input type="time" id="workStart2" aria-label="Tối bắt đầu" required><span>–</span><input type="time" id="workEnd2" aria-label="Tối kết thúc" required></div><button type="submit">Lưu giờ làm</button><span id="workHoursStatus" role="status"></span></form>
+    <div class="cr" id="calendarLink" aria-label="Đồng bộ Google Calendar">
+      <strong>Google Calendar</strong><button type="button" id="calendarConnect">Kết nối Google Calendar</button>
+      <button type="button" id="calendarSync" disabled>Đồng bộ ngay</button>
+      <label><input type="checkbox" id="calendarMeetingsVisible" checked> Hiện lịch họp trong Study with me</label>
+      <small id="calendarLinkNote">Task sẽ vào lịch riêng “Study with me”; lịch này có thể bật/tắt trong Google Calendar.</small>
+      <span class="cal-status" id="calendarLinkStatus" role="status">Chưa kết nối</span>
+    </div>
     <div class="cr"><span class="ck2">Âm thanh khi tập trung</span><select id="cAmb" aria-label="Âm thanh khi tập trung" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:0 8px;font-size:14px"><option value="yt">🎵 Nhạc YouTube</option><option value="mo">🪘 Mõ + chuông chùa</option><option value="om">🕉 Tiếng “Om” trầm</option><option value="bowl">🥣 Chuông xoay ngân</option><option value="cafe">☕ Quán cà phê</option></select><label id="cBpmL">Nhịp mõ <input type="number" id="cBpm" min="30" max="160" step="5"> nhịp/phút</label><button type="button" id="cAmbT">Nghe thử</button></div>
     <div class="cr" id="cYtRow"><span class="ck2">Nhạc</span><label style="flex:1 1 220px">Link YouTube <input type="url" id="cMus" placeholder="youtube.com/watch?v=…" style="width:100%"></label><button type="button" id="cMusB">Đổi nhạc</button><button type="button" id="cMusR">Nhạc mặc định</button><span id="cMusM" style="font-size:13px;color:var(--mute)"></span></div>
     <div class="cr"><span id="cN"></span><button type="button" id="cDemo">Xem thử giỏ đầy</button></div>
@@ -973,7 +988,7 @@ function validWorkHours(ranges){
 }
 function beginRun(task){task.runFrom=now();task.runPeriod=focusPeriod(task.runFrom)}
 const amH=()=>workCapacity()[0],pmH=()=>workCapacity()[1],cap=()=>Math.max(.5,amH()+pmH());
-const KEY='kanban-pomo-v1';
+const KEY='work-period-sync-demo-v1';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=()=>Date.now();
@@ -1048,13 +1063,15 @@ let S,workHoursDirty=false;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.tasks)){S=samplePreview();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 S.pomo=Object.assign({on:true,work:25,brk:5,long:15,phase:'work',endsAt:null,left:null,count:0,taskId:null},S.pomo||{});
+S.calendarSync=Object.assign({showMeetings:true,calendarId:'',links:{}},S.calendarSync||{});
+document.body.classList.toggle('hide-calendar-meetings',!S.calendarSync.showMeetings);
 if(applyPlan())try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 
 /* ---- lưu trữ: localStorage + db riêng của từng người ---- */
 let ref=null,saving=false,again=false,saveT=null;
 function save(){
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-  clearTimeout(saveT);saveT=setTimeout(()=>{push();window.__cloudSave&&window.__cloudSave(S)},700);
+  clearTimeout(saveT);saveT=setTimeout(()=>{push();window.__cloudSave&&window.__cloudSave(S);window.__calendarSyncTasks&&window.__calendarSyncTasks(S)},700);
 }
 async function push(){
   if(!ref)return;
@@ -1093,7 +1110,6 @@ function syncDays(){const m0=monday(),vm=viewMon(),v0=iso(vm),v4=iso(addD(vm,6))
   for(const t of S.tasks){if(t.date===undefined)t.date=t.day>=0?iso(addD(m0,t.day)):null;
     t.day=!t.date?-1:(t.date>=v0&&t.date<=v4?Math.round((pd(t.date)-vm)/864e5):-2)}}
 const inView=t=>t.status!=='done'||t.day>=0;
-const taskTimer=(est,elapsed)=>S.pomo.up?hms(elapsed):est>0?hms(Math.max(0,Math.ceil((est*3600e3-elapsed)/1000)*1000)):null;
 const todayIdx=()=>{if(S.wk)return -1;const w=(new Date().getDay()+6)%7;return w};
 
 /* ---- task actions ---- */
@@ -1268,7 +1284,7 @@ const subSt=(t,x,i)=>x.d?'done':(x.st&&x.st!=='done'?x.st:((t.runFrom&&t.cur===i
 function subHTML(t,x,i,periods){const on=!!t.runFrom&&t.cur===i,sp=(x.s||0)+(on?now()-t.runFrom:0),st=subSt(t,x,i),w=qW()*60e3,nd=Math.floor(sp/w+1e-9),ne=x.e?Math.ceil(x.e*3600e3/w-1e-9):0;
   // subtask có đủ thông tin như task: giờ làm, ước lượng, hoàn thành, tag (của task cha), trạng thái, số lượt
   return `<div class="subc${x.d?' d':''}${on?' run':''}" draggable="true" data-sub="${esc(t.id)}:${i}" title="Kéo sang ngày khác để làm subtask này ngày đó"><button class="sck" data-ck="${i}" title="${x.d?'Bỏ tick':'Tick hoàn thành'}"><i>${x.d?'✓':''}</i></button><span class="stx">${esc(x.t)}</span>
-   <div class="spills pills"><span class="pill tpill${on?' rec':''}">${x.d?`<span class="tic2">${IC.check}</span>`:`<button class="tpl" data-subplay="${i}" title="${on?'Dừng':'Bắt đầu làm subtask này — giờ cộng vào task'}">${on?IC.stop:IC.play}</button>`}<span class="ttm"><span class="num"${on?` data-subsp="${esc(t.id)}"`:''}>${on||sp>0?(x.d?dur2(sp):(taskTimer(x.e,sp)??(on?hms(sp):dur2(sp)))):''}</span></span></span>
+   <div class="spills pills"><span class="pill tpill${on?' rec':''}">${x.d?`<span class="tic2">${IC.check}</span>`:`<button class="tpl" data-subplay="${i}" title="${on?'Dừng':'Bắt đầu làm subtask này — giờ cộng vào task'}">${on?IC.stop:IC.play}</button>`}<span class="ttm"><span class="num"${on?` data-subsp="${esc(t.id)}"`:''}>${on||sp>0?(x.d?dur2(sp):hms(sp)):''}</span></span></span>
    ${scheduleBadges([x],periods)}${priorityFlag(t,i)}<button class="pill" data-subest="${i}" title="Ước lượng subtask — cộng vào ước lượng task">${IC.glass}<span class="num">${x.e?fmtH(x.e):''}</span></button>
    <button class="pill${x.d?' ok':''}" data-ck="${i}" title="${x.d?'Mở lại':'Hoàn thành'}">${IC.check}${x.d?'<span>Xong</span>':''}</button>
    <button class="pill tgp${(t.tags||[]).length?' has':''}" data-a="tag" title="Tag (của task)">${IC.tag}${tagChips(t.tags)}</button>
@@ -1296,11 +1312,12 @@ function priorityFlag(task,index){
 }
 function card0(t,highlightRunning=true,periods,entries=[t]){
   const sp=spent(t),est=taskEstimate(t)*3600e3,pct=Math.min(100,est?sp/est*100:0),over=sp>est,run=!!t.runFrom,done=t.status==='done';
+  const meeting=!!t.calendarMeeting,meetingAttr=meeting?' data-calendar-meeting="true"':'',meetingTime=meeting&&t.meetingStart&&t.meetingEnd?`<span class="calendar-meeting-time">${clockT(t.meetingStart)}–${clockT(t.meetingEnd)} · Họp cố định</span>`:'';
   // pill thời gian: bấm icon ▶/■ để start/dừng, bấm vùng số giờ để mở bảng thời gian
-  const timer=`<span class="pill tpill${run?' rec':''}">${done?`<span class="tic2">${IC.check}</span>`:`<button class="tpl" data-a="${run?'pause':'start'}" title="${run?'Dừng đếm giờ':t.status==='doing'?'Tiếp tục đếm giờ':'Bắt đầu đếm giờ'}" aria-label="${run?'Dừng':'Bắt đầu'}">${run?IC.stop:IC.play}</button>`}<button class="ttm" data-a="time" title="${S.pomo.up?'Thời gian đã làm':'Thời gian còn lại'} · Bấm để xem nhật ký"><span class="num" data-sp>${run||sp>0?(done?dur2(sp):(taskTimer(t.est,sp)??(run?hms(sp):dur2(sp)))):IC.note}</span></button></span>`;
+  const timer=`<span class="pill tpill${run?' rec':''}">${done?`<span class="tic2">${IC.check}</span>`:`<button class="tpl" data-a="${run?'pause':'start'}" title="${run?'Dừng đếm giờ':t.status==='doing'?'Tiếp tục đếm giờ':'Bắt đầu đếm giờ'}" aria-label="${run?'Dừng':'Bắt đầu'}">${run?IC.stop:IC.play}</button>`}<button class="ttm" data-a="time" title="Thời gian đã làm · Bấm để xem nhật ký"><span class="num" data-sp>${run||sp>0?(done?dur2(sp):hms(sp)):IC.note}</span></button></span>`;
   const times=t.startAt?`<div class="times">${clockT(t.startAt)}${dayTs(t.startAt)} → ${done?clockT(t.endAt)+dayTs(t.endAt):'đang làm'}${over?` · <span class="ov">vượt ${dur2(sp-est)}</span>`:''}</div>`:'';
-  return `<article class="card u${t.urg} ${t.status}${run&&highlightRunning?' run':''}" draggable="true" data-id="${esc(t.id)}">
-  <div class="top"><div class="tk2"><h3>${t.key?`<span class="tkey1" title="Mã task">${esc(t.key)} · </span>`:''}${esc(t.title)}</h3>${scheduleBadges(entries.flatMap(entry=>entry.chk?.length&&!ownEstimate(entry)?entry.chk:[entry,...(entry.chk||[])]),periods)}</div>${(t.desc||'').trim()?`<span class="dsc" title="Có mô tả">${IC.note}</span>`:''}</div>
+  return `<article class="card u${t.urg} ${t.status}${run&&highlightRunning?' run':''}${meeting?' calendar-meeting':''}" draggable="${meeting?'false':'true'}"${meetingAttr} data-id="${esc(t.id)}">
+  <div class="top"><div class="tk2"><h3>${t.key?`<span class="tkey1" title="Mã task">${esc(t.key)} · </span>`:''}${esc(t.title)}</h3>${meetingTime}${scheduleBadges(entries.flatMap(entry=>entry.chk?.length&&!ownEstimate(entry)?entry.chk:[entry,...(entry.chk||[])]),periods)}</div>${(t.desc||'').trim()?`<span class="dsc" title="Có mô tả">${IC.note}</span>`:''}</div>
   ${(()=>{const C=t.chk||[];if(!C.length)return '';const dn=C.filter(x=>x.d).length,sm=S.subMode||'col',op=sm==='exp'||(sm==='col'&&(S.subOpen||{})[t.id]);if(sm==='sep'&&0)return `<div class="subt sepc"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2"/><path d="M6 7v6a4 4 0 0 0 4 4h4"/><circle cx="17" cy="17" r="2"/></svg><span>${dn}/${C.length} subtask</span><i class="sbar"><i style="width:${dn/C.length*100}%"></i></i></div>`; // subtask kiểu ClickUp: nút "n subtask" bấm để xổ ra
     return `<button class="subt${op?' on':''}" data-subt title="${op?'Thu gọn':'Xem'} subtask"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2"/><path d="M6 7v6a4 4 0 0 0 4 4h4"/><circle cx="17" cy="17" r="2"/></svg><span>${dn}/${C.length} subtask</span><i class="sbar"><i style="width:${dn/C.length*100}%"></i></i><svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>`})()}
   <div class="pills">${timer}${priorityFlag(t)}<button class="pill" data-a="est" title="Ước lượng">${IC.glass}<span class="num">${taskEstimate(t)?fmtH(taskEstimate(t)):''}</span></button>
@@ -1348,7 +1365,7 @@ function todoCol(source=S.tasks.filter(inView)){
      <div class="rbar"><i style="width:${r.pct*100}%"></i></div>
      <div class="rm">${priorityFlag(r.prim)}${r.list.slice().sort((a,b)=>a.day-b.day).filter((t,i,A)=>!(t.day<0&&!t.date&&A.findIndex(x=>x.day<0&&!x.date)!==i)).map(t=>(t.day<0?(t.date?`<span class="chip late" data-tid="${esc(t.id)}" title="Chưa xong từ ${dLbl(t.date)}">Trễ ${dLbl(t.date)}</span>`:`<span class="chip u" data-tid="${esc(t.id)}" title="Chưa xếp vào ngày nào">Chưa xếp</span>`):`<span class="chip${t.status==='done'?' d':''}" data-tid="${esc(t.id)}" title="${DAYS[t.day]}: ${t.status==='done'?'xong':fmtH(t.est)}">${t.day===6?'CN':'T'+(t.day+2)}</span>`)).join('')}
        ${r.prim.deadline?`<span class="chip ${r.prim.deadline<iso(new Date())&&r.pct<1?'late':''}">Deadline ${esc(dLbl(r.prim.deadline))}</span>`:''}<button type="button" class="pill todo-tag" data-a="tag" data-id="${esc(r.prim.id)}" aria-label="Chọn tag">${IC.tag}</button>
-       <span class="rp">${r.pct>=1?`<span class="pill">${IC.check}<span class="num">${r.sp>0?dur2(r.sp):''}</span></span>`:`<button class="pill${r.prim.runFrom?' rec':''}" data-a="${r.prim.runFrom?'pause':'tstart'}" data-id="${esc(r.prim.id)}" data-key="${esc(r.title.trim().toLowerCase())}" title="${r.prim.runFrom?'Dừng đếm giờ':'Bắt đầu làm hôm nay'}">${r.prim.runFrom?IC.stop:IC.play}<span class="num"${r.prim.runFrom?` data-rsp="${esc(r.prim.id)}"`:''}>${r.prim.runFrom||spent(r.prim)>0?(taskTimer(r.prim.est,spent(r.prim))??(r.prim.runFrom?hms(spent(r.prim)):dur2(r.sp))):''}</span></button>`}<button class="pill" data-a="est" data-id="${esc(r.prim.id)}" title="${r.list.length>1?'Tổng ước lượng '+fmtH(r.est)+' — bấm để sửa task '+(r.prim.date?dLbl(r.prim.date):'chưa xếp'):'Sửa ước lượng'}">${IC.glass}<span class="num">${r.est?fmtH(r.est):''}</span></button></span></div>${todoUnscheduledSubs(r.list)}</div>`).join('')||(S.todoNoDate?'<p class="empty">Không có task hoặc subtask chưa xếp ngày.</p>':'<p class="empty">Chưa có task</p>')}</div>
+       <span class="rp">${r.pct>=1?`<span class="pill">${IC.check}<span class="num">${r.sp>0?dur2(r.sp):''}</span></span>`:`<button class="pill${r.prim.runFrom?' rec':''}" data-a="${r.prim.runFrom?'pause':'tstart'}" data-id="${esc(r.prim.id)}" data-key="${esc(r.title.trim().toLowerCase())}" title="${r.prim.runFrom?'Dừng đếm giờ':'Bắt đầu làm hôm nay'}">${r.prim.runFrom?IC.stop:IC.play}<span class="num"${r.prim.runFrom?` data-rsp="${esc(r.prim.id)}"`:''}>${r.prim.runFrom||spent(r.prim)>0?hms(spent(r.prim)):''}</span></button>`}<button class="pill" data-a="est" data-id="${esc(r.prim.id)}" title="${r.list.length>1?'Tổng ước lượng '+fmtH(r.est)+' — bấm để sửa task '+(r.prim.date?dLbl(r.prim.date):'chưa xếp'):'Sửa ước lượng'}">${IC.glass}<span class="num">${r.est?fmtH(r.est):''}</span></button></span></div>${todoUnscheduledSubs(r.list)}</div>`).join('')||(S.todoNoDate?'<p class="empty">Không có task hoặc subtask chưa xếp ngày.</p>':'<p class="empty">Chưa có task</p>')}</div>
    <form class="add" data-day="-1"><input name="t" placeholder="+ Thêm task chưa xếp ngày" aria-label="Tên task Todo" autocomplete="off"><button class="pri">Thêm vào Todo</button></form>
    <p class="lt" style="margin:0">Kéo một dòng sang cột ngày để xếp lịch — dòng vẫn ở đây, ngày được ghi thêm.</p>
   </div></section>`;
@@ -1695,7 +1712,8 @@ function renderCal(){
   const days=Array.from({length:Math.ceil((last+lead)/7)*7},(_,i)=>addD(a,i-lead));
   const W=['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','CN'];
   const chip=(t,displayEstimate)=>{const tc0=((S.tags||[]).find(x=>x.id===(t.tags||[])[0])||{}).color;
-   return `<div class="ct${t.status==='done'?' done':''}${t.runFrom?' run':''}" draggable="true" data-id="${esc(t.id)}" title="${esc(t.title)} — bấm để mở" style="${tc0?`--tc:${tc0};`:''}"><span>${esc(t.title)}</span><span class="num">${displayEstimate?fmtH(displayEstimate):''}</span></div>`};
+   const meeting=!!t.calendarMeeting;
+   return `<div class="ct${t.status==='done'?' done':''}${t.runFrom?' run':''}${meeting?' calendar-meeting':''}" draggable="${meeting?'false':'true'}"${meeting?' data-calendar-meeting="true"':''} data-id="${esc(t.id)}" title="${esc(t.title)}${meeting&&t.meetingStart?' · '+clockT(t.meetingStart):''}" style="${tc0?`--tc:${tc0};`:''}"><span>${esc(t.title)}${meeting&&t.meetingStart?`<small class="calendar-meeting-time"> ${clockT(t.meetingStart)}–${clockT(t.meetingEnd)}</small>`:''}</span><span class="num">${displayEstimate?fmtH(displayEstimate):''}</span></div>`};
   const cell=d=>{
     const k=iso(d),all=S.tasks.filter(t=>t.date===k),scheduled=all.filter(pass);
     scheduled.sort(order);
@@ -2068,7 +2086,7 @@ const pro=new ResizeObserver(()=>renderPile());pro.observe($('pile'));
 function headerTimerState(task){
   const sub=task.chk?.[task.cur];
   const elapsed=sub?(sub.s||0)+now()-task.runFrom:spent(task);
-  return {label:sub?.t||task.title,clock:taskTimer(sub?sub.e:taskEstimate(task),elapsed)??hms(elapsed)};
+  return {label:sub?.t||task.title,clock:hms(elapsed)};
 }
 function renderHeaderTimer(task=S.tasks.find(t=>t.runFrom)){
   $('headerTimer').hidden=!task;
@@ -2096,10 +2114,10 @@ setInterval(()=>{
   renderHeaderTimer(run);
   growHang();
   if(run){const el=document.querySelector(`.card[data-id="${CSS.escape(run.id)}"]`);
-    {for(const ss of document.querySelectorAll(`[data-subsp="${CSS.escape(run.id)}"]`)){const c=(run.chk||[])[run.cur];const elapsed=(c?.s||0)+now()-run.runFrom;ss.textContent=taskTimer(c?.e,elapsed)??hms(elapsed)}} // đồng hồ subtask chạy cả khi card cha bị ẩn
+    {for(const ss of document.querySelectorAll(`[data-subsp="${CSS.escape(run.id)}"]`)){const c=(run.chk||[])[run.cur];const elapsed=(c?.s||0)+now()-run.runFrom;ss.textContent=hms(elapsed)}} // đồng hồ subtask chạy cả khi card cha bị ẩn
     const rq=document.querySelector(`[data-rsp="${CSS.escape(run.id)}"]`);
-    if(rq)rq.textContent=taskTimer(taskEstimate(run),spent(run))??hms(spent(run));
-    if(el){const sp=spent(run),est=taskEstimate(run)*3600e3;const q=el.querySelector('[data-sp]');q&&(q.textContent=taskTimer(taskEstimate(run),sp)??hms(sp));const tq=el.querySelector('[data-tc]');tq&&(tq.innerHTML=tcTxt(run));const mt=el.querySelector('.meter:not(.ckm)');if(mt){mt.querySelector('i').style.width=Math.min(100,sp/est*100)+'%';mt.classList.toggle('over',sp>est)}}
+    if(rq)rq.textContent=hms(spent(run));
+    if(el){const sp=spent(run),est=taskEstimate(run)*3600e3;const q=el.querySelector('[data-sp]');q&&(q.textContent=hms(sp));const tq=el.querySelector('[data-tc]');tq&&(tq.innerHTML=tcTxt(run));const mt=el.querySelector('.meter:not(.ckm)');if(mt){mt.querySelector('i').style.width=Math.min(100,sp/est*100)+'%';mt.classList.toggle('over',sp>est)}}
     const st=$('stSp');if(st)st.textContent=hm(S.tasks.reduce((a,t)=>a+spent(t),0));}
 },1000);
 
@@ -2786,7 +2804,7 @@ function drawerSubTimer(o,x,i,id){
   const label=running?'Tạm dừng subtask':'Bắt đầu subtask';
   return `<span class="pill tpill${running?' rec':''}">
     ${x.d?`<span class="tic2">${IC.check}</span>`:`<button type="button" class="tpl" data-pkplay="${esc(id)}" title="${label}" aria-label="${label}">${running?IC.stop:IC.play}</button>`}
-    <button type="button" class="ttm num" data-pklog="${esc(id)}" ${running?`data-subsp="${esc(o.id)}"`:''} aria-expanded="${subLogOpen===id}" aria-label="Xem các lần ghi giờ" title="Các lần ghi giờ">${running||elapsed>0?(x.d?dur2(elapsed):(taskTimer(x.e,elapsed)??(running?hms(elapsed):dur2(elapsed)))):IC.note}</button>
+    <button type="button" class="ttm num" data-pklog="${esc(id)}" ${running?`data-subsp="${esc(o.id)}"`:''} aria-expanded="${subLogOpen===id}" aria-label="Xem các lần ghi giờ" title="Các lần ghi giờ">${running||elapsed>0?(x.d?dur2(elapsed):hms(elapsed)):IC.note}</button>
   </span>`;
 }
 function peekProps(){const t=peekT&&T(peekT);if(!t){if(peekT)closePeek();return}
@@ -3300,9 +3318,149 @@ plannerChatReview.onsubmit=e=>{
   chatMessage('Đã thêm “'+task.title+'” vào '+label.toLowerCase()+' '+dLbl(date)+' · '+fmtH(estimate)+'.');
   plannerChatReview.reset();plannerChatPrompt.elements.message.focus();
 };
+window.__taskCalendarPeriod=id=>{const task=T(id);return task?.date?calendarPlan(S.tasks.filter(entry=>entry.date===task.date)).periods.get(task):null};
 window.__app={get:()=>S,set:d=>{if(!d||!Array.isArray(d.tasks))return;S=d;S.pomo=Object.assign(sample().pomo,S.pomo||{});S.sample=false;S.imported=S.imported||PLAN.id;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};catchUp();render();setTimeout(checkReset,1500)},
   blank:()=>{const b=sample();b.tasks=[];b.sample=false;b.imported=PLAN.id;b.toms=[];b.log=[];b.resetAt=now();return b},render};
 }
+</script>
+<script type="module">
+// Tài khoản và lưu dữ liệu theo tuần trên Firebase; giữ cấu trúc đồng bộ của trang hiện tại.
+const FIREBASE_CONFIG={apiKey:'AIzaSyDgbkLCZsH7VfGohlvPcMg7htmjU7IkbdY',authDomain:'giang-8afff.firebaseapp.com',projectId:'giang-8afff',storageBucket:'giang-8afff.firebasestorage.app',messagingSenderId:'562718248765',appId:'1:562718248765:web:142e7923117bd359c6bf54'};
+if(/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
+  const $=id=>document.getElementById(id),gate=$('gate'),msg=text=>$('gMsg').textContent=text,p2=n=>String(n).padStart(2,'0');
+  const weekOf=value=>{const d=typeof value==='string'?new Date(+value.slice(0,4),+value.slice(5,7)-1,+value.slice(8,10)):new Date(value);if(isNaN(d))return null;d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+  const split=state=>{const main=Object.assign({},state,{tasks:[],toms:[],log:[]}),weeks={};const week=key=>weeks[key]=weeks[key]||{tasks:[],toms:[],log:[]};
+    (state.tasks||[]).forEach(task=>{const key=typeof task.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(task.date)?weekOf(task.date):null;key?week(key).tasks.push(task):main.tasks.push(task)});
+    (state.toms||[]).forEach(item=>{const key=weekOf(item.at);key?week(key).toms.push(item):main.toms.push(item)});
+    (state.log||[]).forEach(item=>{const key=weekOf(item.s);key?week(key).log.push(item):main.log.push(item)});return{main,weeks}};
+  const build=(main,weeks)=>{const state=Object.assign({},main);state.tasks=[...(main.tasks||[])];state.toms=[...(main.toms||[])];state.log=[...(main.log||[])];
+    Object.keys(weeks).sort().forEach(key=>{const value=weeks[key];state.tasks.push(...(value.tasks||[]));state.toms.push(...(value.toms||[]));state.log.push(...(value.log||[]))});state.toms.sort((a,b)=>a.at-b.at);state.log.sort((a,b)=>a.s-b.s);return state};
+  try{
+    const version='10.12.2',base='https://www.gstatic.com/firebasejs/'+version+'/';
+    const [{initializeApp},{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut},{getFirestore,doc,collection,onSnapshot,writeBatch}]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+    const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),db=getFirestore(app),clientId=Math.random().toString(36).slice(2);let uid=null,listeners=[],timer=null,last={},main=null,weeks={},ready=false;
+    gate.hidden=false;msg('Đang kiểm tra đăng nhập…');
+    $('gIn').onclick=async()=>{msg('');try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(error){msg('Không đăng nhập được: '+(error.code||error.message))}};
+    const mainRef=()=>doc(db,'boards',uid),weekRef=key=>doc(db,'boards',uid,'weeks',key);
+    const flush=async state=>{if(!uid||!ready)return;const{main:root,weeks:parts}=split(state),batch=writeBatch(db),at=Date.now();let count=0;const keys=new Set([...Object.keys(parts),...Object.keys(last).filter(key=>key!=='main')]);
+      const rootJson=JSON.stringify(Object.assign(root,{v:2}));if(rootJson!==last.main){batch.set(mainRef(),{json:rootJson,at,clientId,v:2});last.main=rootJson;count++}
+      keys.forEach(key=>{const json=JSON.stringify(parts[key]||{tasks:[],toms:[],log:[]});if(json!==last[key]){batch.set(weekRef(key),{json,at,clientId});last[key]=json;count++}});if(count)await batch.commit().catch(error=>{console.warn(error);last={}})};
+    window.__cloudSave=state=>{clearTimeout(timer);timer=setTimeout(()=>flush(state),800)};
+    onAuthStateChanged(auth,user=>{
+      listeners.forEach(unsubscribe=>unsubscribe());listeners=[];ready=false;last={};main=null;weeks={};
+      if(!user){uid=null;gate.hidden=false;msg('');$('acct').hidden=true;return}
+      uid=user.uid;msg('Đang tải dữ liệu…');let gotMain=false,gotWeeks=false,exists=false;
+      const finish=()=>{if(ready||!gotMain||!gotWeeks)return;ready=true;const remote=exists?(main&&main.v===2?build(main,weeks):main):window.__app.blank();remote.owner=uid;window.__app.set(remote);flush(window.__app.get());gate.hidden=true;showAccount(user)};
+      const apply=()=>{if(ready){const state=build(main||{},weeks);state.owner=uid;window.__app.set(state)}};
+      listeners.push(onSnapshot(mainRef(),snapshot=>{const value=snapshot.data();if(value){const json=value.json;if(!gotMain||value.clientId!==clientId){main=JSON.parse(json);if(value.v===2)last.main=json;exists=true;if(gotMain)apply()}}gotMain=true;finish()},error=>{msg('Lỗi tải dữ liệu: '+(error.code||error.message));gate.hidden=false}));
+      listeners.push(onSnapshot(collection(db,'boards',uid,'weeks'),snapshot=>{let changed=false;snapshot.docChanges().forEach(change=>{const value=change.doc.data(),key=change.doc.id;if(change.type==='removed'){delete weeks[key];delete last[key];changed=true;return}if(!gotWeeks||value.clientId!==clientId){weeks[key]=JSON.parse(value.json);last[key]=value.json;changed=true}});if(gotWeeks&&changed)apply();gotWeeks=true;finish()},error=>{msg('Lỗi tải dữ liệu: '+(error.code||error.message));gate.hidden=false}));
+    });
+    function showAccount(user){const account=$('acct');account.hidden=false;account.innerHTML='';const button=document.createElement('button');button.className='av';button.setAttribute('aria-haspopup','menu');button.setAttribute('aria-expanded','false');button.title=user.displayName||user.email||'Tài khoản';
+      if(user.photoURL&&/^https:/.test(user.photoURL)){const image=document.createElement('img');image.src=user.photoURL;image.alt='';image.referrerPolicy='no-referrer';button.append(image)}else button.textContent=((user.displayName||user.email||'?').trim()[0]||'?').toUpperCase();
+      const menu=document.createElement('div');menu.className='avm';menu.hidden=true;menu.setAttribute('role','menu');const name=document.createElement('b');name.textContent=user.displayName||'';const email=document.createElement('small');email.textContent=user.email||'';const logout=document.createElement('button');logout.textContent='Đăng xuất';logout.setAttribute('role','menuitem');logout.onclick=async()=>{clearTimeout(timer);await flush(window.__app.get());await signOut(auth);try{localStorage.removeItem('kanban-pomo-v1')}catch{}window.__app.set(window.__app.blank())};
+      menu.append(name,email,logout);account.append(button,menu);button.onclick=event=>{event.stopPropagation();menu.hidden=!menu.hidden;button.setAttribute('aria-expanded',String(!menu.hidden))};document.addEventListener('click',event=>{if(!account.contains(event.target)){menu.hidden=true;button.setAttribute('aria-expanded','false')}});document.addEventListener('keydown',event=>{if(event.key==='Escape'){menu.hidden=true;button.setAttribute('aria-expanded','false')}})}
+  }catch(error){console.warn('Firebase không tải được, dùng lưu trong trình duyệt.',error)}
+}
+</script>
+<script type="module">
+// Google Calendar uses the same Firebase Google sign-in as the app, with incremental Calendar scopes.
+const GC_FIREBASE={apiKey:'AIzaSyDgbkLCZsH7VfGohlvPcMg7htmjU7IkbdY',authDomain:'giang-8afff.firebaseapp.com',projectId:'giang-8afff',storageBucket:'giang-8afff.firebasestorage.app',messagingSenderId:'562718248765',appId:'1:562718248765:web:142e7923117bd359c6bf54'};
+const GC_SCOPE=['https://www.googleapis.com/auth/calendar.events','https://www.googleapis.com/auth/calendar.app.created'];
+const gcStatus=document.getElementById('calendarLinkStatus'),gcConnect=document.getElementById('calendarConnect'),gcSyncButton=document.getElementById('calendarSync'),gcVisible=document.getElementById('calendarMeetingsVisible');
+let gcToken='',gcAuth=null,gcProvider=null,gcSignIn=null,gcDebounce=0,gcBusy=false;
+const gcSay=text=>{gcStatus.textContent=text};
+const gcState=()=>window.__app?.get();
+const gcPersist=state=>{window.__app?.set(state);window.__cloudSave?.(state)};
+const gcApi=async(path,method='GET',body)=>{
+  if(!gcToken)throw Error('Phiên Google Calendar đã hết hạn. Hãy bấm Kết nối Google Calendar để cấp quyền lại.');
+  const response=await fetch('https://www.googleapis.com/calendar/v3'+path,{method,headers:{Authorization:'Bearer '+gcToken,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(data.error?.message||'Google Calendar API lỗi '+response.status);
+  return data;
+};
+const gcDate=(date,time)=>`${date}T${time}:00+07:00`;
+const gcClock=minutes=>String(Math.floor(minutes/60)%24).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+const gcMins=value=>{const [h,m]=String(value||'00:00').split(':').map(Number);return h*60+m};
+const gcPeriod=minute=>{
+  const state=gcState(),ranges=state?.workHours||[['08:30','12:00'],['13:30','18:00'],['18:00','22:00']];
+  let index=ranges.findIndex(([from,to])=>minute>=gcMins(from)&&minute<gcMins(to));
+  if(index<0)index=ranges.reduce((best,[from],i)=>Math.abs(minute-gcMins(from))<Math.abs(minute-gcMins(ranges[best][0]))?i:best,0);
+  return ['am','pm','eve'][index];
+};
+const gcDuration=task=>{
+  const own=Math.max(0,Number(task.est)||0),subs=(task.chk||[]).reduce((sum,sub)=>sum+Math.max(0,Number(sub.e)||0),0);
+  return Math.max(30,Math.round((own+subs)*60));
+};
+const gcTimeForTasks=tasks=>{
+  const state=gcState(),ranges=state?.workHours||[['08:30','12:00'],['13:30','18:00'],['18:00','22:00']],groups=new Map();
+  for(const task of tasks){const planned=window.__taskCalendarPeriod?.(task.id),slot=['am','pm','eve'].includes(task.calPeriod)?task.calPeriod:(['am','pm','eve'].includes(planned)?planned:'am'),key=task.date+'|'+slot;(groups.get(key)||groups.set(key,[]).get(key)).push(task)}
+  const result=new Map();
+  for(const [key,items] of groups){const [date,slot]=key.split('|'),index=['am','pm','eve'].indexOf(slot);let cursor=gcMins(ranges[index]?.[0]||ranges[0][0]);
+    items.sort((a,b)=>(a.order||0)-(b.order||0));
+    for(const task of items){const minutes=gcDuration(task),start=cursor;cursor+=minutes;result.set(task.id,{start:gcDate(date,gcClock(start)),end:gcDate(date,gcClock(cursor)),minutes})}
+  }
+  return result;
+};
+async function gcEnsureCalendar(state){
+  if(state.calendarSync?.calendarId)return state.calendarSync.calendarId;
+  const created=await gcApi('/calendars','POST',{summary:'Study with me',timeZone:'Asia/Ho_Chi_Minh'});
+  state.calendarSync={...state.calendarSync,calendarId:created.id,calendarSummary:created.summary||'Study with me'};gcPersist(state);return created.id;
+}
+async function gcPullMeetings(state){
+  const start=new Date();start.setDate(start.getDate()-7);start.setHours(0,0,0,0);
+  const end=new Date();end.setDate(end.getDate()+90);end.setHours(23,59,59,999);
+  const query=new URLSearchParams({timeMin:start.toISOString(),timeMax:end.toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'2500'});
+  const data=await gcApi('/calendars/primary/events?'+query.toString());
+  let tag=(state.tags||[]).find(item=>item.name.trim().toLocaleLowerCase()==='họp');
+  if(!tag){tag={id:'meeting',name:'họp',color:'#a56800'};state.tags=[...(state.tags||[]),tag]}
+  const events=(data.items||[]).filter(event=>event.status!=='cancelled'&&event.start?.dateTime&&event.end?.dateTime),ids=new Set();
+  for(const event of events){
+    const id='gcal-meeting-'+event.id,from=Date.parse(event.start.dateTime),to=Date.parse(event.end.dateTime);if(!Number.isFinite(from)||!Number.isFinite(to))continue;ids.add(id);
+    const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(from));
+    const current=state.tasks.find(task=>task.id===id),next={id,key:'Họp',title:event.summary||'Cuộc họp',desc:event.location||event.description||'',date,calPeriod:gcPeriod(new Date(from).getHours()*60+new Date(from).getMinutes()),est:Math.max(1/60,(to-from)/3600000),urg:1,status:'todo',spent:current?.spent||0,runFrom:null,order:from,tags:[tag.id],calendarMeeting:true,fixed:true,meetingStart:from,meetingEnd:to,calendarEventId:event.id,calendarId:'primary'};
+    if(current)Object.assign(current,next);else state.tasks.push(next);
+  }
+  state.tasks=state.tasks.filter(task=>!task.calendarMeeting||task.meetingStart<start.getTime()||task.meetingStart>end.getTime()||ids.has(task.id));
+}
+async function gcSyncTasks(state,calendarId){
+  const items=state.tasks.filter(task=>task.date&&!task.calendarMeeting),timing=gcTimeForTasks(items),links={...(state.calendarSync?.links||{})};
+  for(const task of items){
+    const when=timing.get(task.id);if(!when)continue;
+    const body={summary:task.title,description:['Study with me task',task.key||'',task.desc||''].filter(Boolean).join('\n'),start:{dateTime:when.start,timeZone:'Asia/Ho_Chi_Minh'},end:{dateTime:when.end,timeZone:'Asia/Ho_Chi_Minh'},extendedProperties:{private:{studyWithMeTaskId:String(task.id)}}};
+    const eventId=links[task.id];
+    try{const saved=eventId?await gcApi('/calendars/'+encodeURIComponent(calendarId)+'/events/'+encodeURIComponent(eventId),'PUT',body):await gcApi('/calendars/'+encodeURIComponent(calendarId)+'/events','POST',body);links[task.id]=saved.id}
+    catch(error){if(eventId&&/404|not found/i.test(error.message)){const saved=await gcApi('/calendars/'+encodeURIComponent(calendarId)+'/events','POST',body);links[task.id]=saved.id}else throw error}
+  }
+  const active=new Set(items.map(task=>String(task.id)));
+  for(const [taskId,eventId] of Object.entries(links))if(!active.has(taskId)){try{await gcApi('/calendars/'+encodeURIComponent(calendarId)+'/events/'+encodeURIComponent(eventId),'DELETE')}catch(error){if(!/404|not found/i.test(error.message))throw error}delete links[taskId]}
+  state.calendarSync={...state.calendarSync,links};
+}
+async function gcSyncAll(){
+  if(gcBusy||!gcToken)return;gcBusy=true;gcSyncButton.disabled=true;
+  let state;
+  try{state=gcState();if(!state)return;const calendarId=await gcEnsureCalendar(state);await gcPullMeetings(state);await gcSyncTasks(state,calendarId);state.calendarSync={...state.calendarSync,lastSync:Date.now()};gcPersist(state);gcStatus(`Đã đồng bộ ${state.tasks.filter(task=>task.calendarMeeting).length} cuộc họp và task vào lịch “Study with me”.`)}
+  catch(error){if(state)gcPersist(state);gcSay('Chưa đồng bộ được: '+error.message)}
+  finally{gcBusy=false;gcSyncButton.disabled=!gcToken}
+}
+try{
+  const version='10.12.2',base='https://www.gstatic.com/firebasejs/'+version+'/';
+  const [{initializeApp},{getAuth,GoogleAuthProvider,signInWithPopup}]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js')]);
+  const app=initializeApp(GC_FIREBASE,'study-with-me-calendar'),auth=getAuth(app);gcAuth=auth;gcProvider=new GoogleAuthProvider();
+  gcProvider.addScope(GC_SCOPE[0]);gcProvider.addScope(GC_SCOPE[1]);gcSignIn=signInWithPopup;
+  gcConnect.onclick=async()=>{
+    gcConnect.disabled=true;gcSay('Đang mở xác nhận quyền Google Calendar…');
+    try{const result=await gcSignIn(gcAuth,gcProvider),credential=GoogleAuthProvider.credentialFromResult(result);gcToken=credential?.accessToken||'';if(!gcToken)throw Error('Google chưa cấp quyền Calendar. Hãy thử kết nối lại.');gcSyncButton.disabled=false;gcConnect.textContent='Kết nối lại';gcSay('Đã kết nối '+(result.user?.email||'Google Calendar')+'. Đang đồng bộ…');await gcSyncAll()}
+    catch(error){gcSay('Kết nối chưa thành công: '+(error.code||error.message))}
+    finally{gcConnect.disabled=false}
+  };
+  gcSyncButton.onclick=gcSyncAll;
+  gcVisible.checked=gcState()?.calendarSync?.showMeetings!==false;
+  document.body.classList.toggle('hide-calendar-meetings',!gcVisible.checked);
+  gcVisible.onchange=()=>{const state=gcState();if(!state)return;state.calendarSync={...state.calendarSync,showMeetings:gcVisible.checked};document.body.classList.toggle('hide-calendar-meetings',!gcVisible.checked);gcPersist(state)};
+  const saved=gcState()?.calendarSync;
+  if(saved?.calendarId)gcSay('Đã tạo lịch riêng “Study with me”. Kết nối lại Google để đồng bộ.');
+}catch(error){gcSay('Calendar API chưa sẵn sàng: '+error.message)}
+window.__calendarSyncTasks=state=>{if(!gcToken||!state?.calendarSync?.calendarId)return;clearTimeout(gcDebounce);gcDebounce=setTimeout(()=>gcSyncTasks(state,state.calendarSync.calendarId).then(()=>gcPersist(state)).catch(error=>gcSay('Không cập nhật task lên lịch: '+error.message)),1800)};
 </script>
 <div id="yt" aria-hidden="true"></div>
 <div class="gate" id="gate" hidden><div class="box">
@@ -3313,72 +3471,5 @@ window.__app={get:()=>S,set:d=>{if(!d||!Array.isArray(d.tasks))return;S=d;S.pomo
 </div></div>
 
 
-<script type="module">
-// ===== Tài khoản & lưu đám mây (Firebase). Dán cấu hình project vào đây; để null = chạy như cũ, lưu trong trình duyệt. =====
-const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyDgbkLCZsH7VfGohlvPcMg7htmjU7IkbdY",
-  authDomain: "giang-8afff.firebaseapp.com",
-  projectId: "giang-8afff",
-  storageBucket: "giang-8afff.firebasestorage.app",
-  messagingSenderId: "562718248765",
-  appId: "1:562718248765:web:142e7923117bd359c6bf54"
-};
-if(FIREBASE_CONFIG && /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
-  // Lưu theo tuần: boards/{uid} giữ cài đặt, nhãn, task chưa xếp ngày; boards/{uid}/weeks/{thứ 2 của tuần} giữ task, cà chua, phiên làm của tuần đó.
-  const $=id=>document.getElementById(id),gate=$('gate'),msg=t=>$('gMsg').textContent=t;
-  const p2=n=>String(n).padStart(2,'0');
-  const wkOf=x=>{const d=typeof x==='string'?new Date(+x.slice(0,4),+x.slice(5,7)-1,+x.slice(8,10)):new Date(x);if(isNaN(d))return null;d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
-  const split=S=>{const main=Object.assign({},S,{tasks:[],toms:[],log:[]}),W={};const w=k=>W[k]=W[k]||{tasks:[],toms:[],log:[]};
-    (S.tasks||[]).forEach(t=>{const k=typeof t.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(t.date)?wkOf(t.date):null;k?w(k).tasks.push(t):main.tasks.push(t)});
-    (S.toms||[]).forEach(x=>{const k=wkOf(x.at);k?w(k).toms.push(x):main.toms.push(x)});
-    (S.log||[]).forEach(x=>{const k=wkOf(x.s);k?w(k).log.push(x):main.log.push(x)});
-    return {main,W}};
-  const build=(main,W)=>{const S=Object.assign({},main);S.tasks=[...(main.tasks||[])];S.toms=[...(main.toms||[])];S.log=[...(main.log||[])];
-    Object.keys(W).sort().forEach(k=>{const v=W[k];S.tasks.push(...(v.tasks||[]));S.toms.push(...(v.toms||[]));S.log.push(...(v.log||[]))});
-    S.toms.sort((a,b)=>a.at-b.at);S.log.sort((a,b)=>a.s-b.s);return S};
-  try{
-    const V='10.12.2',B='https://www.gstatic.com/firebasejs/'+V+'/';
-    const [{initializeApp},{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut},{getFirestore,doc,collection,onSnapshot,writeBatch}]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
-    const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),db=getFirestore(app),cid=Math.random().toString(36).slice(2);
-    let uid=null,subs=[],t=null,lastJ={},main=null,W={},ready=false;
-    gate.hidden=false;msg('Đang kiểm tra đăng nhập…');
-    $('gIn').onclick=async()=>{msg('');try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){msg('Không đăng nhập được: '+(e.code||e.message))}};
-    const mref=()=>doc(db,'boards',uid),wref=k=>doc(db,'boards',uid,'weeks',k);
-    const flush=async S=>{if(!uid||!ready)return;const {main:m,W:w}=split(S),b=writeBatch(db),at=Date.now();let n=0;
-      const keys=new Set([...Object.keys(w),...Object.keys(lastJ).filter(k=>k!=='main')]);
-      const jm=JSON.stringify(Object.assign(m,{v:2}));if(jm!==lastJ.main){b.set(mref(),{json:jm,at,cid,v:2});lastJ.main=jm;n++}
-      keys.forEach(k=>{const j=JSON.stringify(w[k]||{tasks:[],toms:[],log:[]});if(j!==lastJ[k]){b.set(wref(k),{json:j,at,cid});lastJ[k]=j;n++}});
-      if(n)await b.commit().catch(e=>{console.warn(e);lastJ={}})};
-    window.__cloudSave=S=>{clearTimeout(t);t=setTimeout(()=>flush(S),800)};
-    onAuthStateChanged(auth,u=>{
-      subs.forEach(f=>f());subs=[];ready=false;lastJ={};main=null;W={};
-      if(!u){uid=null;gate.hidden=false;msg('');$('acct').hidden=true;return}
-      uid=u.uid;msg('Đang tải dữ liệu…');
-      let gotM=false,gotW=false,mExists=false;
-      const first=()=>{if(ready||!gotM||!gotW)return;ready=true;
-        let rem=null;if(mExists)rem=main&&main.v===2?build(main,W):main; // main cũ (chưa chia tuần) = toàn bộ dữ liệu
-        const d=rem||window.__app.blank(); // tài khoản mới luôn bắt đầu với bảng trống
-        d.owner=uid;window.__app.set(d);flush(window.__app.get()); // ghi lại theo cách chia tuần
-        gate.hidden=true;showAcct(u)};
-      const apply=()=>{if(ready){const d=build(main||{},W);d.owner=uid;window.__app.set(d)}};
-      subs.push(onSnapshot(mref(),s=>{const v=s.data();if(v){const j=v.json;if(!gotM||v.cid!==cid){main=JSON.parse(j);if(v.v===2)lastJ.main=j;mExists=true;if(gotM)apply()}}gotM=true;first()},e=>{msg('Lỗi tải dữ liệu: '+(e.code||e.message));gate.hidden=false}));
-      subs.push(onSnapshot(collection(db,'boards',uid,'weeks'),s=>{let ch=false;s.docChanges().forEach(c=>{const v=c.doc.data(),k=c.doc.id;if(c.type==='removed'){delete W[k];delete lastJ[k];ch=true;return}if(!gotW||v.cid!==cid){W[k]=JSON.parse(v.json);lastJ[k]=v.json;ch=true}});if(gotW&&ch)apply();gotW=true;first()},e=>{msg('Lỗi tải dữ liệu: '+(e.code||e.message));gate.hidden=false}));
-    });
-    function showAcct(u){const a=$('acct');a.hidden=false;a.innerHTML='';
-      // avatar góc trên phải; bấm mới hiện menu tên + đăng xuất
-      const btn=document.createElement('button');btn.className='av';btn.setAttribute('aria-haspopup','menu');btn.setAttribute('aria-expanded','false');btn.title=u.displayName||u.email||'Tài khoản';
-      if(u.photoURL&&/^https:/.test(u.photoURL)){const im=document.createElement('img');im.src=u.photoURL;im.alt='';im.referrerPolicy='no-referrer';btn.append(im)}
-      else btn.textContent=((u.displayName||u.email||'?').trim()[0]||'?').toUpperCase();
-      const m=document.createElement('div');m.className='avm';m.hidden=true;m.setAttribute('role','menu');
-      const nm=document.createElement('b');nm.textContent=u.displayName||'';const em=document.createElement('small');em.textContent=u.email||'';
-      const out=document.createElement('button');out.textContent='Đăng xuất';out.setAttribute('role','menuitem');
-      out.onclick=async()=>{clearTimeout(t);await flush(window.__app.get());await signOut(auth);try{localStorage.removeItem('kanban-pomo-v1')}catch(e){};window.__app.set(window.__app.blank())};
-      m.append(nm,em,out);a.append(btn,m);
-      btn.onclick=e=>{e.stopPropagation();m.hidden=!m.hidden;btn.setAttribute('aria-expanded',String(!m.hidden))};
-      document.addEventListener('click',e=>{if(!a.contains(e.target)){m.hidden=true;btn.setAttribute('aria-expanded','false')}});
-      document.addEventListener('keydown',e=>{if(e.key==='Escape'){m.hidden=true;btn.setAttribute('aria-expanded','false')}})}
-  }catch(e){console.warn('Firebase không tải được, dùng lưu trong trình duyệt.',e)}
-}
-</script>
 </body>
 </html>
