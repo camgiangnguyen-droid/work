@@ -1328,8 +1328,9 @@ function card0(t,highlightRunning=true,periods,entries=[t]){
 
  </article>`;
 }
-const ownEstimate=t=>+t.est||0;
-const taskEstimate=t=>(t.chk||[]).reduce((total,sub)=>total+(+sub.e||0),ownEstimate(t));
+const ownEstimate=t=>t.chk?.length?0:(+t.est||0);
+const subEstimate=t=>(t.chk||[]).reduce((sum,sub)=>sum+(Number.isFinite(+sub.e)&&+sub.e>0?+sub.e:0),0);
+const taskEstimate=t=>t.chk?.length?subEstimate(t):ownEstimate(t);
 const parseOwnEstimate=value=>/^\s*(?:0(?:[.,]0+)?\s*(?:h|giờ)?)?\s*$/iu.test(value)?0:parseEst(value);
 const prog=t=>t.status==='done'?1:Math.min(.99,spent(t)/(taskEstimate(t)*3600e3||1));
 const todoDateChip=()=>`<button type="button" class="todo-date-chip" data-todo-no-date aria-pressed="${!!S.todoNoDate}">Chưa xếp ngày</button>`;
@@ -2829,7 +2830,7 @@ ${esc(x.t)}</textarea></div><div class="ckactions"><label class="ckday"><span ar
    row('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5v4l3 2','Trạng thái',`<button type="button" class="pill stp s-${stOf(t)}" data-a="st" title="Đổi trạng thái"><i></i><span>${STN[stOf(t)]}</span></button>`)+
    row('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4','Ngày',`<input type="date" id="pkDt" value="${t.date||''}">`)+
    row('M4 6h16v14H4zM4 10h16','Deadline',`<input type="date" id="pkDue" aria-label="Deadline" value="${esc(t.deadline||'')}">`)+
-   row('M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9','Ước lượng',`<div><b>${fmtH(ckGroup(t).reduce((sum,entry)=>sum+taskEstimate(entry),0))||'0h'}</b></div><label><small>Riêng task chính ngày này</small><input id="pkE" value="${ownEstimate(t)?fmtH(ownEstimate(t)):'0'}" placeholder="0, 2h, 45m" autocomplete="off"></label>`)+
+   row('M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9','Ước lượng',`<div><b>${fmtH(ckGroup(t).reduce((sum,entry)=>sum+subEstimate(entry),0))||'0h'}</b></div><small> Tổng ước lượng subtask</small>`)+
    row('M5 21V4h11l-2 4 2 4H5','Độ khẩn',`<select id="pkU">${prioritySelect(t.urg)}</select>`)+
    row('M3 12V4h8l9 9-8 8-9-9Zm4-4h.01','Tag',`<button type="button" class="pkbtn" data-a="tag" id="pkTag">${(t.tags||[]).length?tagChips(t.tags):'<span class="pke">Trống</span>'}</button>`)+
    row('M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z','Thời gian',`<button type="button" class="pkbtn" data-a="time" id="pkTm"><span class="num">${t.runFrom?hms(spent(t)):dur2(spent(t))}</span><span class="pke">${(S.log||[]).filter(x=>x.task===t.id).length} lần ghi giờ</span></button>`)+
