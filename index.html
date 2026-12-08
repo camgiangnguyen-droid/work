@@ -609,7 +609,7 @@ body.stats-view :is(#vSeg,#searchTask,#stats,#note,#bk){display:none}
 .journal-habits{grid-column:1/-1}
 .journal-habit-heading,.journal-heading-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
 #habitProgress,#habitEmpty,#journalGateHelp,#journalGateStatus{color:var(--mute);font-size:13px}
-#journalGate{max-width:440px}
+#journalGate{max-width:440px;margin:20px auto}#journalEditor[hidden]{display:none}
 #journalGate form{display:grid;gap:10px}
 #journalGate label{display:grid;gap:4px}
 #journalGate input{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
@@ -817,17 +817,6 @@ body.hide-calendar-meetings [data-calendar-meeting]{display:none!important}
     <h2 id="journalHeading">Nhật ký</h2>
     <button type="button" id="journalLock" hidden>Khóa nhật ký</button>
   </div>
-  <div class="journal-panel" id="journalGate" hidden>
-    <h3 id="journalGateTitle"></h3>
-    <p id="journalGateHelp"></p>
-    <form id="journalUnlock">
-      <label id="journalOldPasswordRow" hidden>Mật khẩu cũ<input type="password" id="journalOldPassword" autocomplete="current-password"></label>
-      <label>Mã PIN<input type="password" id="journalPassword" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required></label>
-      <label id="journalConfirmRow" hidden>Nhập lại mã PIN<input type="password" id="journalConfirm" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="new-password"></label>
-      <button class="pri" id="journalUnlockButton"></button>
-    </form>
-    <p id="journalGateStatus" role="status"></p>
-  </div>
   <div class="journal-layout" id="journalContent" hidden>
     <div class="journal-panel">
       <div class="journal-toolbar">
@@ -840,8 +829,21 @@ body.hide-calendar-meetings [data-calendar-meeting]{display:none!important}
     </div>
     <div class="journal-panel">
       <h3><label for="journalText" id="journalDate"></label></h3>
+  <div id="journalGate" hidden>
+    <h3 id="journalGateTitle"></h3>
+    <p id="journalGateHelp"></p>
+    <form id="journalUnlock">
+      <label id="journalOldPasswordRow" hidden>Mật khẩu cũ<input type="password" id="journalOldPassword" autocomplete="current-password"></label>
+      <label>Mã PIN<input type="password" id="journalPassword" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required></label>
+      <label id="journalConfirmRow" hidden>Nhập lại mã PIN<input type="password" id="journalConfirm" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="new-password"></label>
+      <button class="pri" id="journalUnlockButton"></button>
+    </form>
+    <p id="journalGateStatus" role="status"></p>
+  </div>
+      <div id="journalEditor" hidden>
       <textarea id="journalText" placeholder="Hôm nay bạn muốn ghi lại điều gì?"></textarea>
       <p id="journalStatus" role="status">Tự động lưu khi bạn nhập.</p>
+      </div>
     </div>
       <section class="journal-panel journal-habits" aria-labelledby="habitHeading">
         <div class="journal-habit-heading">
@@ -3023,34 +3025,33 @@ async function decryptJournal(key,vault){
   return JSON.parse(journalTextDecoder.decode(bytes));
 }
 function persistJournalVault(state,vault){
-  const {journal,journalHabits,journalHabitChecks,...rest}=state;
+  const {journal,...rest}=state;
   localStorage.setItem(KEY,JSON.stringify({...rest,journalVault:vault}));
   state.journalVault=vault;
   delete state.journal;
-  delete state.journalHabits;
-  delete state.journalHabitChecks;
   window.__cloudSave?.(state);
 }
 function lockJournal(){
   journalAccessAttempt++;
   journalSession=null;
   $('journalPassword').value=$('journalConfirm').value=$('journalOldPassword').value='';
-  $('journalText').value=$('habitName').value='';
-  $('journalDays').replaceChildren();
-  $('habitList').replaceChildren();
+  $('journalText').value='';
+  $('journalEditor').hidden=true;
   $('journalStatus').textContent='Tự động lưu khi bạn nhập.';
   $('journalGateStatus').textContent='';
 }
 function renderJournalAccess(){
   if(journalSession&&journalSession.state!==S)lockJournal();
   $('journalGate').hidden=Boolean(journalSession);
-  $('journalContent').hidden=$('journalLock').hidden=!journalSession;
-  if(journalSession){renderJournal();return}
+  $('journalContent').hidden=false;
+  $('journalEditor').hidden=$('journalLock').hidden=!journalSession;
+  renderJournal();
+  if(journalSession)return;
   const migrating=Boolean(S.journalVault&&S.journalVault.credential!=='pin4');
   const settingPin=!S.journalVault||migrating;
   const available=Boolean(globalThis.crypto?.subtle);
   $('journalGateTitle').textContent=settingPin?'Tạo mã PIN Nhật ký':'Mở khóa Nhật ký';
-  $('journalGateHelp').textContent=available?(migrating?'Nhập mật khẩu cũ một lần để chuyển nhật ký sang mã PIN 4 số.':settingPin?'Tạo mã PIN gồm đúng 4 chữ số. Hãy ghi nhớ mã để mở lại nhật ký.':'Nhập mã PIN 4 số để xem ghi chú và thói quen.'):'Hãy mở trang trong trình duyệt hỗ trợ mã hóa Web Crypto.';
+  $('journalGateHelp').textContent=available?(migrating?'Nhập mật khẩu cũ một lần để chuyển nhật ký sang mã PIN 4 số.':settingPin?'Tạo mã PIN gồm đúng 4 chữ số. Hãy ghi nhớ mã để mở lại nhật ký.':'Nhập mã PIN 4 số để xem và viết ghi chú.'):'Hãy mở trang trong trình duyệt hỗ trợ mã hóa Web Crypto.';
   $('journalPassword').autocomplete=settingPin?'new-password':'current-password';
   $('journalOldPasswordRow').hidden=!migrating;
   $('journalOldPassword').required=migrating;
@@ -3087,10 +3088,18 @@ $('journalUnlock').addEventListener('submit',async event=>{
     ):{
       entries:state.journal||{},habits:state.journalHabits||[],checks:state.journalHabitChecks||{}
     };
-    const updatedVault=settingPin?await encryptJournal(key,salt,JSON.stringify(data)):vault;
+    const migrateHabits=!state.journalHabitsPublic;
+    const updatedVault=(settingPin||migrateHabits)?await encryptJournal(key,salt,JSON.stringify({entries:data.entries||{}})):vault;
     if(!active())return;
-    if(settingPin)persistJournalVault(state,updatedVault);
-    journalSession={state,key,salt,data};
+    if(migrateHabits){
+      const habits=new Map((data.habits||[]).map(h=>[h.id,h]));
+      for(const h of state.journalHabits||[])habits.set(h.id,h);
+      state.journalHabits=[...habits.values()];
+      state.journalHabitChecks={...(data.checks||{}),...(state.journalHabitChecks||{})};
+      state.journalHabitsPublic=true;
+    }
+    if(settingPin||migrateHabits)persistJournalVault(state,updatedVault);
+    journalSession={state,key,salt,data:{entries:data.entries||{}}};
     $('journalPassword').value=$('journalConfirm').value=$('journalOldPassword').value='';
     status.textContent='';
   }catch(error){
@@ -3118,15 +3127,18 @@ window.addEventListener('pageshow',event=>{
   if(event.persisted){lockJournal();if(S.view==='journal')renderJournalAccess()}
 });
 const journalEntry=day=>journalSession?.data.entries[day]||'';
-const completedHabits=day=>journalSession?.data.checks[day]||[];
+const completedHabits=day=>S.journalHabitChecks?.[day]||[];
 function renderHabitProgress(){
-  const total=journalSession.data.habits.length,done=completedHabits(journalDay).length;
+  const total=(S.journalHabits||[]).length,done=completedHabits(journalDay).length;
   $('habitProgress').hidden=!total;
   const date=pd(journalDay);
   $('habitProgress').textContent=`${date.getDate()}/${date.getMonth()+1} · ${done}/${total} hoàn thành`;
 }
 function renderJournalHabits(){
-  const items=journalSession.data.habits;
+  const items=S.journalHabits||[];
+  const needsMigration=!!S.journalVault&&!S.journalHabitsPublic;
+  $('habitForm').hidden=needsMigration;
+  $('habitEmpty').textContent=needsMigration?'Nhập PIN một lần để chuyển dữ liệu thói quen cũ. Sau đó có thể dùng mà không cần mở nhật ký.':'Thêm hoạt động bạn muốn theo dõi mỗi ngày.';
   const month=journalMonth.getMonth(),year=journalMonth.getFullYear();
   const days=Array.from({length:new Date(year,month+1,0).getDate()},(_,index)=>new Date(year,month,index+1));
   const header=document.createElement('thead'),row=header.insertRow();
@@ -3161,24 +3173,24 @@ function renderJournalHabits(){
 }
 $('habitForm').addEventListener('submit',event=>{
   event.preventDefault();
-  if(!journalSession)return;
+  if(S.journalVault&&!S.journalHabitsPublic)return;
   const field=$('habitName'),name=field.value.trim();
   if(!name){field.focus();return}
-  journalSession.data.habits.push({id:uid(),name});
-  saveJournal();
+  (S.journalHabits||=[]).push({id:uid(),name});
+  save();
   field.value='';
   renderJournalHabits();
   field.focus();
 });
 $('habitList').addEventListener('change',event=>{
   const input=event.target,{habitId,habitDay}=input.dataset;
-  if(!journalSession||!habitDay||!journalSession.data.habits.some(habit=>habit.id===habitId))return;
-  const done=new Set(completedHabits(habitDay)),checks=journalSession.data.checks;
+  if(!habitDay||!(S.journalHabits||[]).some(habit=>habit.id===habitId)||(S.journalVault&&!S.journalHabitsPublic))return;
+  const done=new Set(completedHabits(habitDay)),checks=(S.journalHabitChecks||={});
   if(input.checked)done.add(habitId);
   else done.delete(habitId);
   if(done.size)checks[habitDay]=[...done];
   else delete checks[habitDay];
-  saveJournal();
+  save();
   renderHabitProgress();
 });
 
@@ -3198,7 +3210,7 @@ function renderJournal(){
   }
   $('journalDays').innerHTML=cells.join('');
   $('journalDate').textContent=journalDateFormat.format(pd(journalDay));
-  if(document.activeElement!==$('journalText'))$('journalText').value=journalEntry(journalDay);
+  if(!journalSession||document.activeElement!==$('journalText'))$('journalText').value=journalEntry(journalDay);
   renderJournalHabits();
 }
 function selectJournalDay(day){
@@ -3209,7 +3221,7 @@ function selectJournalDay(day){
 }
 $('journalDays').addEventListener('click',event=>{
   const day=event.target.closest('[data-journal-day]');
-  if(day){selectJournalDay(day.dataset.journalDay);$('journalText').focus()}
+  if(day){selectJournalDay(day.dataset.journalDay);if(journalSession)$('journalText').focus()}
 });
 function shiftJournalMonth(step){
   selectJournalDay(iso(new Date(journalMonth.getFullYear(),journalMonth.getMonth()+step,1)));
