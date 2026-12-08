@@ -739,7 +739,7 @@ body.hide-calendar-meetings [data-calendar-meeting]{display:none!important}
 </style>
 </head>
 <body>
-<nav class="work-nav" aria-label="Menu chính"><button type="button" data-work-view="task"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 8v8m6-8v5"/></svg>Quản lý task</button><button type="button" data-work-view="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8v-6"/></svg>Thống kê</button><button type="button" data-work-view="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 6h4"/></svg>Nhật ký</button></nav>
+<nav class="work-nav" aria-label="Menu chính"><button type="button" data-work-view="task"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 8v8m6-8v5"/></svg>Quản lý task</button><button type="button" data-work-view="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8v-6"/></svg>Thống kê</button><button type="button" data-work-view="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 6h4"/></svg>Nhật ký</button><button type="button" data-work-view="docs"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v12H3zM3 7V4h7l2 3"/></svg>Tài liệu</button></nav>
 <header>
   <h1>Study with me</h1>
   <span id="acct" class="acct" hidden></span>
@@ -861,7 +861,7 @@ body.hide-calendar-meetings [data-calendar-meeting]{display:none!important}
       </section>
   </div>
 </section>
-<aside class="pomo" id="pomo" aria-label="Pomodoro">
+<section id="docs" hidden style="width:100%;max-width:1100px;margin:auto"><div class="journal-heading-row"><h2>File &amp; Tài liệu <small style="font-size:12px;color:var(--mute)">DEMO</small></h2><button id="docNewFolder">+ Thư mục</button><button id="docNew">+ Tài liệu</button><button id="docUploadBtn">Upload file</button><input type="file" id="docUpload" hidden></div><div class="journal-layout"><div class="journal-panel"><div id="docPath"></div><input id="docSearch" placeholder="Tìm tài liệu..." style="width:100%;margin:12px 0"><div id="docItems"></div></div><div class="journal-panel"><h3 id="docTitle">Chọn tài liệu để viết</h3><div id="docEdit" hidden><textarea id="docText" style="width:100%;min-height:320px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit"></textarea><p id="docStatus"></p><button id="docDownload">Tải xuống</button></div></div></div></section><aside class="pomo" id="pomo" aria-label="Pomodoro">
   <div class="pgrip" id="pGrip" title="Kéo để đổi độ rộng · bấm đúp để về mặc định" aria-hidden="true"></div>
   <div class="dial">
     <div class="ring"><svg viewBox="-50 -56 100 106" aria-hidden="true"><use href="#tom" id="tqA" x="-50" y="-56" width="100" height="106" class="tm tq-bg"/><clipPath id="tqC"><path id="tqY" transform="translate(0 60)" d="M-140 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0V120H-140Z"><animateTransform attributeName="transform" type="translate" from="0 0" to="40 0" dur="2.4s" repeatCount="indefinite" additive="sum"/></path></clipPath><g clip-path="url(#tqC)"><use href="#tom" id="tqB" x="-50" y="-56" width="100" height="106" class="tm"/></g></svg><button class="clock num" id="clock" title="Bấm để chỉnh thời gian">25:00</button><input id="clockIn" class="clock num" hidden aria-label="Chỉnh thời gian, vd 25, 10:30, 1h"></div>
@@ -881,7 +881,7 @@ body.hide-calendar-meetings [data-calendar-meeting]{display:none!important}
   <div class="bask"><div class="bh"><span>Hôm nay: <b id="tD">0</b></span><b id="tW" hidden></b>
    <div class="seg mseg" id="mSeg" role="group" aria-label="Chế độ"><button data-m="pomo" title="Pomodoro — giỏ cà chua" aria-label="Pomodoro"><svg viewBox="-50 -56 100 106"><use href="#tom" class="tm" x="-50" y="-56" width="100" height="106"/></svg></button><button data-m="kinh" title="Tụng kinh — thầy gõ mõ, chuỗi hạt" aria-label="Tụng kinh"><svg viewBox="-50 -56 100 106"><use href="#lotus" x="-50" y="-56" width="100" height="106"/></svg></button><button data-m="cafe" title="Quán cà phê — kệ ly" aria-label="Quán cà phê"><svg viewBox="-50 -56 100 106"><use href="#cup" x="-50" y="-56" width="100" height="106"/></svg></button><button data-m="nhac" title="Nhạc — ảnh video YouTube đang phát" aria-label="Nhạc YouTube"><svg viewBox="-50 -56 100 106"><use href="#disc" x="-50" y="-56" width="100" height="106"/></svg></button></div></div>
     <div class="pile" id="pile"><div id="ytBox"></div><svg id="psv" aria-hidden="true"></svg><div id="ytBar" hidden><span id="ytTm" class="num">0:00</span><input type="range" id="ytSk" min="0" max="100" step="1" value="0" aria-label="Tua nhạc"><span id="ytDu" class="num">0:00</span></div><p id="pEmpty">Chạy đủ một lượt tập trung để hái quả cà chua đầu tiên</p></div></div>
-  <div class="cfg" id="cfg" hidden>
+  <div id="demoMusicSearch" hidden style="padding:8px;border:1px solid var(--line);border-radius:12px;margin:8px 0"><form id="demoSongForm" style="display:flex;gap:6px"><input id="demoSongQuery" placeholder="Tìm tên bài hát, ca sĩ" style="flex:1;min-width:0"><button type="submit">Tìm</button></form><div id="demoSongList" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px"></div><small id="demoSongStatus">Chọn nhạc gợi ý hoặc tìm trên YouTube.</small></div><div class="cfg" id="cfg" hidden>
     <div class="cr"><label class="sw"><input type="checkbox" id="pOn"> Pomodoro</label><label class="sw"><input type="checkbox" id="pSnd"> Chuông khi hết giờ</label></div>
     <div class="cr"><span class="ck2">Đồng hồ</span><div class="seg" id="upSeg" role="group" aria-label="Kiểu đồng hồ"><button type="button" data-up="0">⏳ Đếm lùi</button><button type="button" data-up="1">⏱ Đếm lên</button></div><span style="font-size:13px;color:var(--mute)" id="upHint"></span></div>
     <div class="cr"><span class="ck2">Chuông</span><select id="cTone" aria-label="Kiểu chuông" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:0 8px;font-size:14px"></select><button type="button" id="cToneT">Nghe thử</button></div>
@@ -990,7 +990,7 @@ function validWorkHours(ranges){
 }
 function beginRun(task){task.runFrom=now();task.runPeriod=focusPeriod(task.runFrom)}
 const amH=()=>workCapacity()[0],pmH=()=>workCapacity()[1],cap=()=>Math.max(.5,amH()+pmH());
-const KEY='work-period-sync-demo-v1';
+const KEY='work-isolated-preview-v2';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=()=>Date.now();
@@ -1417,21 +1417,23 @@ function renderWeek(){S.view=S.view||'board';const cal=S.view==='cal';
   $('dayRange').hidden=!day;
   const [from,to]=activeDayRange(),label=d=>d?pd(d).toLocaleDateString('vi-VN'):'';
   $('rangeField').textContent=(S.view==='period'?(S.periodRange?.dayPreset??'today'):S.dayPreset)==='today'?'Hôm nay':from&&to?(from===to?label(from):label(from)+' – '+label(to)):from?'Từ '+label(from):to?'Đến '+label(to):'Mọi ngày';
-  const journalOpen=S.view==='journal';
+  const docsOpen=S.view==='docs',journalOpen=S.view==='journal';
+  $('docs').hidden=!docsOpen;
   $('journal').hidden=!journalOpen;
-  document.body.classList.toggle('journal-view',journalOpen);
+  document.body.classList.toggle('journal-view',journalOpen||docsOpen);
   document.body.classList.toggle('stats-view',st);
-  const menu=journalOpen?'journal':st?'stat':'task';
+  const menu=docsOpen?'docs':journalOpen?'journal':st?'stat':'task';
   document.querySelectorAll('[data-work-view]').forEach(button=>{
     if(button.dataset.workView===menu)button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   });
-  $('boardShell').hidden=cal||st||journalOpen;
+  $('boardShell').hidden=cal||st||journalOpen||docsOpen;
   $('wPrev').hidden=$('wNext').hidden=$('wNow').hidden=$('wLbl').hidden=day;
   $('wLbl').parentElement.hidden=day;
-  $('board').hidden=cal||st;$('cal').hidden=!cal;$('stv').hidden=!st;document.body.classList.toggle('fixv',!st&&!journalOpen);document.body.classList.toggle('vst',st||cal||journalOpen); // thống kê, lịch: ẩn bảng pomodoro
+  $('board').hidden=cal||st;$('cal').hidden=!cal;$('stv').hidden=!st;document.body.classList.toggle('fixv',!st&&!journalOpen);document.body.classList.toggle('vst',st||cal||journalOpen||docsOpen); // thống kê, lịch: ẩn bảng pomodoro
   if(journalOpen){renderJournalAccess()}
   else if(journalSession||journalUnlocking){lockJournal()}
+  if(docsOpen){renderDocs();return}
   if(journalOpen)return;
   else if(st){const a=viewMon(),b=addD(a,6);$('wLbl').textContent=a.getDate()+'/'+(a.getMonth()+1)+' – '+b.getDate()+'/'+(b.getMonth()+1);renderStats()}
   else if(cal){$('wLbl').textContent=new Intl.DateTimeFormat('vi-VN',{month:'long',year:'numeric'}).format(calStart());renderCal()}
@@ -2731,6 +2733,9 @@ $('cBpm').onchange=e=>{S.kinhBpm=Math.max(30,Math.min(160,+e.target.value||80));
 $('cAmbT').onclick=()=>{const k=S.amb||'yt';if(k==='yt'){musMsg(canYT?'Bấm ▶ để nghe nhạc':'Nhạc YouTube chỉ chạy trên link GitHub');return}
   if(ambPreview){ambPreview=false;ambStop();$('cAmbT').textContent='Nghe thử';return}if(ambKind)return;ambStart(k);ambPreview=true;$('cAmbT').textContent='Dừng nghe thử';clearTimeout(ambTry);ambTry=setTimeout(()=>{if(ambPreview){ambPreview=false;ambStop()}$('cAmbT').textContent='Nghe thử'},15000)};
 ambUI();
+const demoSongs=[['Lofi Girl – lofi hip hop','jfKfPfyJRdk'],['Chillhop Radio','5yx6BWlEVcY'],['Nhạc mặc định',YT_ID]];
+function demoSongsRender(){ $('demoMusicSearch').hidden=S.mode!=='nhac';const list=$('demoSongList');list.replaceChildren();for(const [name,id] of demoSongs){const b=document.createElement('button');b.type='button';b.textContent=(musId()===id?'▶ ':'')+name;b.onclick=()=>{setMusic(id);ytLoad();demoSongsRender()};list.append(b)}}
+$('demoSongForm').onsubmit=e=>{e.preventDefault();const q=$('demoSongQuery').value.trim();if(!q)return;const id=ytIdOf(q);if(id){setMusic(id);ytLoad();demoSongsRender();return}window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q),'_blank','noopener');$('demoSongStatus').textContent='Tìm trên YouTube rồi dán link video vào ô này để chọn nhạc.'};
 function musId(){return S.musicId||YT_ID}
 function ytIdOf(u){u=String(u||'').trim();if(/^[\w-]{11}$/.test(u))return u;const m=u.match(/(?:[?&]v=|youtu\.be\/|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:null}
 function musMsg(t){$('cMusM').textContent=t||(S.musicId?'Đang dùng nhạc bạn chọn':'Đang dùng nhạc mặc định')}
@@ -2740,7 +2745,7 @@ $('cMus').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('cMusB').click(
 $('cMusR').onclick=()=>{setMusic(null)};
 musMsg();
 $('pMus').onclick=()=>{S.musicOff=!S.musicOff;save();ytLoad();render()};
-$('mSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;S.mode=b.dataset.m;S.amb=S.mode==='pomo'||S.mode==='nhac'?(S.amb==='kinh'||S.amb==='cafe'?'yt':S.amb||'yt'):S.mode;if(S.mode==='nhac'){S.amb='yt';ytLoad()}
+$('mSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;S.mode=b.dataset.m;S.amb=S.mode==='pomo'||S.mode==='nhac'?(S.amb==='kinh'||S.amb==='cafe'?'yt':S.amb||'yt'):S.mode;if(S.mode==='nhac'){S.amb='yt';ytLoad()}demoSongsRender();
   if(ambKind){ambPreview=false;ambStop()}save();render();renderPile();ambUI();music()});
 // kéo mép trái bảng pomodoro để đổi độ rộng tuỳ ý (lưu lại); bấm đúp về mặc định
 function pwApply(){const b=$('pomo');if(S.pw&&innerWidth>1000){const w=Math.max(200,Math.min(S.pw,innerWidth-240));Object.assign(b.style,{flex:`0 0 ${w}px`,width:w+'px',maxWidth:'none',minWidth:'0'})}else b.style.flex=b.style.width=b.style.maxWidth=b.style.minWidth=''}
@@ -3243,6 +3248,14 @@ $('journalText').addEventListener('input',event=>{
     day.setAttribute('aria-label',journalDateFormat.format(pd(journalDay))+(text.trim()?', có ghi chú':''));
   }
 });
+let docFolder='',docSelected='';
+const docsData=()=>S.documents||=([]);
+function docButton(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b}
+function docCreate(kind){const name=prompt(kind==='folder'?'Tên thư mục':'Tên tài liệu');if(!name?.trim())return;const d={id:uid(),parent:docFolder,name:name.trim(),kind,text:''};docsData().push(d);if(kind==='text')docSelected=d.id;save();renderDocs()}
+function renderDocs(){const all=docsData(),folder=all.find(d=>d.id===docFolder);if(docFolder&&!folder)docFolder='';const path=$('docPath');path.replaceChildren(docButton('⌂ Tất cả',()=>{docFolder='';renderDocs()}));if(folder)path.append(' / '+folder.name,docButton('↑ Lên',()=>{docFolder=folder.parent;renderDocs()}));const q=$('docSearch').value.trim().toLowerCase(),list=$('docItems');list.replaceChildren();for(const d of all.filter(d=>q?d.name.toLowerCase().includes(q):d.parent===docFolder)){const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:wrap';row.append(docButton((d.kind==='folder'?'📁 ': '📄 ')+d.name,()=>{if(d.kind==='folder'){docFolder=d.id;$('docSearch').value=''}else docSelected=d.id;renderDocs()}),docButton('Đổi tên',()=>{const n=prompt('Tên mới',d.name);if(n?.trim()){d.name=n.trim();save();renderDocs()}}),docButton('Xóa',()=>{if(all.some(x=>x.parent===d.id)){alert('Hãy xóa hoặc chuyển nội dung trước.');return}if(confirm('Xóa '+d.name+'?')){S.documents=all.filter(x=>x.id!==d.id);save();renderDocs()}}));list.append(row)}const d=all.find(x=>x.id===docSelected&&x.kind!=='folder');$('docTitle').textContent=d?.name||'Chọn tài liệu để viết';$('docEdit').hidden=!d;$('docText').hidden=d?.kind!=='text';if(d&&document.activeElement!==$('docText'))$('docText').value=d.text||'';$('docStatus').textContent=d?.kind==='file'?'File đính kèm — tải xuống để mở':'Tự động lưu trong bản demo.'}
+$('docNewFolder').onclick=()=>docCreate('folder');$('docNew').onclick=()=>docCreate('text');$('docSearch').oninput=renderDocs;$('docText').oninput=()=>{const d=docsData().find(x=>x.id===docSelected);if(d?.kind==='text'){d.text=$('docText').value;save();$('docStatus').textContent='Đã lưu'}};
+$('docUploadBtn').onclick=()=>$('docUpload').click();$('docUpload').onchange=async()=>{const file=$('docUpload').files[0];if(!file)return;if(file.size>500000){alert('Demo hỗ trợ file tối đa 500 KB.');return}const reader=new FileReader();reader.onload=()=>{const d={id:uid(),parent:docFolder,name:file.name,kind:'file',url:reader.result};docsData().push(d);docSelected=d.id;save();renderDocs()};reader.readAsDataURL(file);$('docUpload').value=''};
+$('docDownload').onclick=()=>{const d=docsData().find(x=>x.id===docSelected);if(!d)return;const a=document.createElement('a');a.download=d.kind==='text'?d.name+'.txt':d.name;a.href=d.kind==='text'?URL.createObjectURL(new Blob([d.text],{type:'text/plain'})):d.url;a.click();if(d.kind==='text')setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 document.querySelector('.work-nav').addEventListener('click',event=>{
   const view=event.target.closest('[data-work-view]')?.dataset.workView;
   if(!view)return;
@@ -3253,7 +3266,7 @@ document.querySelector('.work-nav').addEventListener('click',event=>{
 });
 
 $('cfg').hidden=!S.cfgOpen;$('pCfg').setAttribute('aria-expanded',String(!!S.cfgOpen));
-catchUp();render();
+catchUp();render();demoSongsRender();
 // cầu nối cho phần đăng nhập Firebase (script module bên dưới)
 
 function addScheduledTask(fields,date,period,estimate){
@@ -3339,7 +3352,7 @@ window.__app={get:()=>S,set:d=>{if(!d||!Array.isArray(d.tasks))return;S=d;S.pomo
 <script type="module">
 // Tài khoản và lưu dữ liệu theo tuần trên Firebase; giữ cấu trúc đồng bộ của trang hiện tại.
 const FIREBASE_CONFIG={apiKey:'AIzaSyDgbkLCZsH7VfGohlvPcMg7htmjU7IkbdY',authDomain:'giang-8afff.firebaseapp.com',projectId:'giang-8afff',storageBucket:'giang-8afff.firebasestorage.app',messagingSenderId:'562718248765',appId:'1:562718248765:web:142e7923117bd359c6bf54'};
-if(/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
+if(false){ // demo: never connect to production Firebase
   const $=id=>document.getElementById(id),gate=$('gate'),msg=text=>$('gMsg').textContent=text,p2=n=>String(n).padStart(2,'0');
   const weekOf=value=>{const d=typeof value==='string'?new Date(+value.slice(0,4),+value.slice(5,7)-1,+value.slice(8,10)):new Date(value);if(isNaN(d))return null;d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
   const split=state=>{const main=Object.assign({},state,{tasks:[],toms:[],log:[]}),weeks={};const week=key=>weeks[key]=weeks[key]||{tasks:[],toms:[],log:[]};
