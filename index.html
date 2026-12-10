@@ -765,6 +765,11 @@ body.hide-calendar-meetings [data-calendar-meeting]{display:none!important}
 </style>
 <style id="hide-calendar-settings-v11">#calendarLink{display:none!important}</style>
 <style>#habitList .habit-weekday{display:block;font-size:11px;font-weight:500;color:var(--mute);line-height:1.3;margin-bottom:3px}</style>
+<style id="track-time-v12">
+#trackTimeBtn{display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:34px}
+#trackTimePanel{position:fixed;z-index:30;top:60px;right:16px;width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 76px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 12px 40px #0003;font-size:13px}
+#trackTimePanel[hidden]{display:none!important}#trackTimePanel button{cursor:pointer}#trackTimePanel .tt-head,#trackTimePanel .tt-row,#trackTimePanel .tt-date,#trackTimePanel .tt-actions{display:flex;align-items:center;gap:8px}#trackTimePanel .tt-head{justify-content:space-between;font-size:17px;font-weight:600}#trackTimePanel .tt-date{justify-content:space-between;margin:16px 0 6px;color:var(--mute)}#trackTimePanel .tt-progress{height:6px;background:var(--line);border-radius:8px;overflow:hidden;margin:12px 0}#trackTimePanel .tt-progress i{display:block;background:var(--acc);height:100%}#trackTimePanel .tt-form,#trackTimePanel .tt-row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:6px}#trackTimePanel select{width:100%;margin:7px 0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px}#trackTimePanel .tt-info{min-width:0;flex:1}#trackTimePanel .tt-info button{display:block;text-align:left;padding:0;border:0;background:none;color:var(--ink);font-weight:600;overflow-wrap:anywhere}#trackTimePanel small{display:block;color:var(--mute);margin-top:4px;overflow-wrap:anywhere}#trackTimePanel .tt-actions{justify-content:space-between;flex-wrap:wrap}#trackTimePanel .tt-run{color:var(--acc);font-weight:600}#trackTimePanel .tt-muted{color:var(--mute)}.ts .tn button[data-stat-task]{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}.ts .tn button[data-stat-task]:hover{text-decoration:underline}
+</style>
 </head>
 <body>
 <nav class="work-nav" aria-label="Menu chính"><button type="button" data-work-view="task"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 8v8m6-8v5"/></svg>Quản lý task</button><button type="button" data-work-view="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8v-6"/></svg>Thống kê</button><button type="button" data-work-view="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 6h4"/></svg>Nhật ký</button><button type="button" id="previewDocs"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z"/></svg>File &amp; Tài liệu</button></nav>
@@ -779,6 +784,7 @@ body.hide-calendar-meetings [data-calendar-meeting]{display:none!important}
     <button id="headerTimerDetail" type="button"><span id="headerTimerTitle"></span><span id="headerTimerValue" class="num"></span></button>
     <button id="headerTimerStop" type="button" aria-label="Dừng đếm giờ" title="Dừng đếm giờ"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6" y="6" width="8" height="8" rx="1"/></svg></button>
   </div>
+  <button id="trackTimeBtn" type="button" title="Lịch sử ghi giờ" aria-label="Track Time" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="14" r="8"/><path d="M12 10v4l3 2M9 2h6M12 2v4M19 6l2 2"/></svg></button>
   <div class="seg wsg" id="wsSeg" role="group" aria-label="Không gian làm việc" style="margin-left:auto"></div>
   <button id="subBtn" class="fbtn subb" aria-haspopup="true" title="Cách hiện subtask"></button>
   <button id="fBtn" class="fbtn" aria-haspopup="true" title="Lọc theo trạng thái và tag"></button>
@@ -1552,7 +1558,7 @@ function renderStats(){
 /* bảng chấm công theo tuần: dòng = task hoặc tag, cột = ngày, ô = thời gian tập trung */
 function sheetHTML(days,records){
   const g=S.sg||'task',ks=days.map(iso),W=['T2','T3','T4','T5','T6','T7','CN'],td=iso(new Date()),rows={};
-  const add=(key,lab,meta,di,ms)=>{const r=rows[key]=rows[key]||{lab,meta,v:Array(7).fill(0)};r.v[di]+=ms};
+  const add=(key,lab,meta,di,ms,id)=>{const r=rows[key]=rows[key]||{lab,meta,id,v:Array(7).fill(0)};r.v[di]+=ms};
   for(const {date,ms,task,sub} of records){
     const day=ks.indexOf(date);
     if(day<0)continue;
@@ -1564,7 +1570,7 @@ function sheetHTML(days,records){
       const subTitle=S.subMode==='sep'?sub?.t:'';
       const key=JSON.stringify([title.trim().toLowerCase(),subTitle?.trim().toLowerCase(),tag?.id]);
       const label=subTitle?esc(title)+' › '+esc(subTitle):esc(title);
-      add(key,label,tag?tagChips([tag.id]):'',day,ms);
+      add(key,label,tag?tagChips([tag.id]):'',day,ms,task?.id);
     }
   }
   const list=Object.values(rows).map(r=>({...r,tot:r.v.reduce((x,y)=>x+y,0)})).sort((x,y)=>y.tot-x.tot);
@@ -1572,7 +1578,7 @@ function sheetHTML(days,records){
   const head=days.map((d,i)=>`<th class="${ks[i]===td?'now':''}${i>4?' we':''}"><span>${W[i]}, ${d.getDate()}/${d.getMonth()+1}</span><b class="num">${f(col[i])}</b><i class="bar"><i style="width:${Math.min(100,col[i]/goal*100).toFixed(1)}%;background:${col[i]>goal*1.0001?'#d64545':'#3b82f6'}"></i></i></th>`).join('');
   return `<div class="sc tsheet"><div class="shh"><h2>Bảng thời gian theo tuần</h2><div class="seg" id="sgSeg" role="group" aria-label="Nhóm theo"><button data-g="task" aria-pressed="${g==='task'}" class="${g==='task'?'on':''}">Theo task</button><button data-g="tag" aria-pressed="${g==='tag'}" class="${g==='tag'?'on':''}">Theo tag</button></div></div>
    <div class="scroll"><table class="ts"><thead><tr><th class="tl">${g==='tag'?'Tag':'Task'}</th>${head}<th class="tt"><span>Tổng</span><b class="num">${f(tot)}</b><i class="bar"><i style="width:${Math.min(100,tot/(goal*5)*100).toFixed(1)}%;background:#3b82f6"></i></i></th></tr></thead>
-   <tbody>${list.map(r=>`<tr><td class="tl"><div class="tn">${r.lab}</div>${r.meta?`<div class="tmeta">${r.meta}</div>`:''}</td>${r.v.map((v,i)=>`<td class="num${ks[i]===td?' now':''}${i>4?' we':''}">${v?f(v):'<span class="dash">—</span>'}</td>`).join('')}<td class="num tt"><b>${f(r.tot)}</b></td></tr>`).join('')||`<tr><td colspan="9" class="sn">Tuần này chưa có thời gian tập trung nào.</td></tr>`}</tbody></table></div>
+   <tbody>${list.map(r=>`<tr><td class="tl"><div class="tn">${r.id?`<button type="button" data-stat-task="${esc(r.id)}">${r.lab}</button>`:r.lab}</div>${r.meta?`<div class="tmeta">${r.meta}</div>`:''}</td>${r.v.map((v,i)=>`<td class="num${ks[i]===td?' now':''}${i>4?' we':''}">${v?f(v):'<span class="dash">—</span>'}</td>`).join('')}<td class="num tt"><b>${f(r.tot)}</b></td></tr>`).join('')||`<tr><td colspan="9" class="sn">Tuần này chưa có thời gian tập trung nào.</td></tr>`}</tbody></table></div>
    </div>`}
 /* cột Todo bên lịch: gom task cùng tên; % xong = tổng ước lượng các ngày đã check xong / tổng ước lượng; còn ngày trễ chưa xong thì đỏ */
 function calTodo(days,td){const a0=iso(days[0]),a1=iso(days[days.length-1]),g=new Map();
@@ -2306,7 +2312,7 @@ $('clockIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();applyClock(tru
 $('clockIn').onblur=()=>applyClock(true);
 $('vSeg').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){S.view=b.dataset.v;save();render()}});
 const shift=n=>{if(S.view==='cal')S.cm=(S.cm||0)+n;else if(S.view==='day')S.dd=(S.dd||0)+n;else S.wk=(S.wk||0)+n;save();render()};
-$('stv').addEventListener('click',e=>{const b=e.target.closest('#sgSeg [data-g]');if(b){S.sg=b.dataset.g;save();renderStats()}});
+$('stv').addEventListener('click',e=>{const t=e.target.closest('[data-stat-task]');if(t){openPeek(T(t.dataset.statTask));return}const b=e.target.closest('#sgSeg [data-g]');if(b){S.sg=b.dataset.g;save();renderStats()}});
 $('rangeField').onclick=()=>{
   const [from,to]=activeDayRange();$('dayFrom').value=from;$('dayTo').value=to;$('rangePicker').showModal();
 };
@@ -2470,7 +2476,7 @@ const pDur=v=>{v=String(v||'').toLowerCase().replace(',','.');let ms=0,m;if((m=v
 const hmT=ts=>{const d=new Date(ts),z=n=>String(n).padStart(2,'0');return z(d.getHours())+':'+z(d.getMinutes())};
 var tEdit=null,tRate=0,timeSub=null;
 function timeEntries(t){return timeSub===null?(S.log||[]).filter(x=>x.task===t.id):t.chk?.[timeSub]?subLogs(t,t.chk[timeSub],timeSub):[]}
-function adjustLoggedTime(t,entry,delta){const owner=T(entry.task);if(owner)owner.spent=Math.max(0,(owner.spent||0)+delta);if(timeSub!==null&&t.chk?.[timeSub]){const sub=t.chk[timeSub];sub.s=Math.max(0,(sub.s||0)+delta)}} // index trong S.log của lần ghi giờ đang sửa
+function adjustLoggedTime(t,entry,delta){const owner=T(entry.task);if(owner)owner.spent=Math.max(0,(owner.spent||0)+delta);let sub=entry.subId?S.tasks.flatMap(o=>o.chk||[]).find(x=>x.timeId===entry.subId):owner?.chk?.[entry.sub];if(sub)sub.s=Math.max(0,(sub.s||0)+delta)} // index trong S.log của lần ghi giờ đang sửa
 function drawTime(){const t=T(tagTask),m=$('menu');if(!t)return;
   const sub=timeSub===null?null:t.chk?.[timeSub],run=!!t.runFrom&&(!sub||t.cur===timeSub);
   const sp=sub?(sub.s||0)+(run?now()-t.runFrom:0):spent(t);
@@ -3553,6 +3559,51 @@ function opened(){let x=api.current();if(!visible()||!x){hide();return}if(docId!
 ed.addEventListener('input',()=>{normalize();snapshot();let s=selected(),b=topBlock(s?.anchorNode);if(b&&b.textContent.startsWith('/')&&s?.isCollapsed){block=b;slash=true;filter=b.textContent.slice(1).toLowerCase();let r=b.getBoundingClientRect();showMenu(r.left,r.bottom+4,filter)}else if(slash){menu.hidden=true;slash=false}});ed.addEventListener('keydown',e=>{if(e.key==='Escape'){hide();return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo(e.shiftKey?1:-1)}if(slash&&e.key==='Enter'&&!menu.hidden){e.preventDefault();menu.querySelector('button')?.click()}});document.addEventListener('selectionchange',()=>{if(!visible())return;let s=selected();if(!s)return;let cell=(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement)?.closest('td,th');for(let b of floating.querySelectorAll('[data-table]'))b.hidden=!cell;if((!s.isCollapsed||cell)&&menu.hidden){let r=range.getBoundingClientRect();place(floating,r.left,r.top-42)}else floating.hidden=true});
 ed.addEventListener('pointermove',e=>{if(!visible()||!menu.hidden)return;let b=topBlock(e.target);if(!b)return;block=b;let r=b.getBoundingClientRect();place(handle,r.left-68,r.top)});$('pdHandleAdd').onclick=()=>{let r=handle.getBoundingClientRect();showMenu(r.left,r.bottom+3)};$('pdBlockMore').onclick=()=>{let r=handle.getBoundingClientRect();showMenu(r.left,r.bottom+3,'','more')};$('pdGrip').ondragstart=e=>{drag=block;e.dataTransfer.setData('text/plain','pd-block');e.dataTransfer.effectAllowed='move'};ed.addEventListener('dragover',e=>{if(drag)e.preventDefault()});ed.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();let dest=topBlock(e.target);if(dest&&dest!==drag){let r=dest.getBoundingClientRect();if(e.clientY<r.top+r.height/2)dest.before(drag);else dest.after(drag);changed()}drag=null;hide()});$('pdGrip').ondragend=()=>{drag=null};document.addEventListener('pointerdown',e=>{if(!visible())return;if(!ed.contains(e.target)&&!menu.contains(e.target)&&!floating.contains(e.target)&&!handle.contains(e.target)&&e.target!==add)hide()});
 ed.addEventListener('click',e=>{let a=e.target.closest('a');if(!a)return;if(a.dataset.page){e.preventDefault();let x=api.get(a.dataset.page);if(x){api.edit(x);opened()}}else if(a.dataset.file){e.preventDefault();let x=api.get(a.dataset.file);if(x){let link=document.createElement('a');link.href=x.data;link.download=x.name;link.click()}}else if(a.href&&(e.ctrlKey||e.metaKey)){e.preventDefault();window.open(a.href,'_blank','noopener,noreferrer')}});ed.addEventListener('change',()=>snapshot());ed.addEventListener('paste',e=>{e.preventDefault();let files=[...e.clipboardData.files];if(files.length){block=topBlock(getSelection().anchorNode)||ed.lastElementChild;attach(files[0],files[0].type.startsWith('image/')?'image':'file',false);return}let text=e.clipboardData.getData('text/plain');if(text.includes('\t')){let t=document.createElement('table');for(let line of text.trimEnd().split(/\r?\n/)){let r=t.insertRow();for(let c of line.split('\t'))r.insertCell().textContent=c}block=topBlock(getSelection().anchorNode)||ed.lastElementChild;insertNode(t)}else{document.execCommand('insertText',false,text);changed()}});
+})();
+</script>
+<section id="trackTimePanel" aria-label="Track Time" hidden></section>
+<script id="track-time-script-v12">
+(()=>{
+const panel=document.getElementById('trackTimePanel'),btn=document.getElementById('trackTimeBtn');let choice='',page=0;
+const findSub=l=>l.subId?S.tasks.flatMap(t=>(t.chk||[]).map((x,i)=>({t,x,i}))).find(a=>a.x.timeId===l.subId):T(l.task)?.chk?.[l.sub]?{t:T(l.task),x:T(l.task).chk[l.sub],i:l.sub}:null;
+const valid=l=>Number.isFinite(l.s)&&Number.isFinite(l.e)&&l.e>=l.s;
+const allLogs=()=> (S.log||[]).map((l,i)=>({...l,i})).filter(valid).sort((a,b)=>b.s-a.s);
+function close(){panel.hidden=true;btn.setAttribute('aria-expanded','false')}
+function draw(){
+ if(panel.hidden)return;
+ const active=S.tasks.find(t=>t.runFrom),today=iso(new Date()),logs=allLogs(),start=+pd(today),end=+addD(pd(today),1),overlap=(a,b)=>Math.max(0,Math.min(b,end)-Math.max(a,start));
+ const total=logs.reduce((a,l)=>a+overlap(l.s,l.e),0)+(active?overlap(active.runFrom,now()):0),goal=Math.max(1,cap()*36e5);
+ const label=active?(active.chk?.[active.cur]?.t||active.title):'Chưa chọn task';
+ const opts=S.tasks.filter(t=>t.status!=='done').flatMap(t=>[{v:t.id,l:t.title},...(t.chk||[]).map((x,i)=>({v:t.id+':'+i,l:'↳ '+t.title+' / '+x.t,d:x.d})).filter(x=>!x.d)]);
+ if(!opts.some(x=>x.v===choice))choice='';
+ let grouped='',day='',show=logs.slice(0,(page+1)*30);
+ const totals={};logs.forEach(l=>{let k=iso(new Date(l.s));totals[k]=(totals[k]||0)+l.e-l.s});
+ for(const l of show){const k=iso(new Date(l.s)),t=T(l.task),sub=findSub(l);if(day!==k){day=k;grouped+='<div class="tt-date"><b>'+esc(dLbl(k))+'</b><b>'+dur2(totals[k])+'</b></div>'}
+ grouped+='<div class="tt-row"><div class="tt-info"><button data-tt-open="'+esc(sub?.t.id||t?.id||'')+'">'+esc(t?.title||'(task đã xóa)')+(sub?' › '+esc(sub.x.t):'')+'</button><small>'+hmT(l.s)+' – '+(iso(new Date(l.e))!==k?esc(dLbl(iso(new Date(l.e))))+' ':'')+hmT(l.e)+' · '+(l.manual?'Nhập thủ công':'Start/Stop')+'</small>'+(l.note?'<small>'+esc(l.note)+'</small>':'')+'</div><b class="num">'+dur2(l.e-l.s)+'</b>'+(t?'<button data-tt-edit="'+l.i+'" title="Sửa giờ">✎</button><button data-tt-resume="'+l.i+'" title="Tiếp tục">▶</button>':'')+'<button data-tt-delete="'+l.i+'" title="Xóa lần ghi">×</button></div>';
+ }
+ panel.innerHTML='<div class="tt-head"><span>◷ Track Time</span><span class="num" id="ttToday">'+dur2(total)+' / '+fmtH(cap())+'</span><button data-tt-close aria-label="Đóng">×</button></div><div class="tt-progress"><i id="ttProgress" style="width:'+Math.min(100,total/goal*100)+'%"></i></div><div class="tt-form"><div class="tt-muted">Task đang tập trung</div><b>'+esc(label)+'</b><div class="tt-actions"><strong id="ttElapsed" class="num tt-run">'+(active?headerTimerState(active).clock:'0:00:00')+'</strong>'+(active?'<button data-tt-stop>■ Dừng</button>':'')+'</div><select id="ttChoose" aria-label="Chọn task"><option value="">Chọn task / subtask</option>'+opts.map(x=>'<option value="'+esc(x.v)+'" '+(choice===x.v?'selected':'')+'>'+esc(x.l)+'</option>').join('')+'</select><div class="tt-actions"><button data-tt-start '+(!choice?'disabled':'')+'>▶ Start</button><button data-tt-manual '+(!choice?'disabled':'')+'>+ Nhập thời gian</button></div></div><b>Lịch sử ghi giờ</b>'+(grouped||'<p class="tt-muted">Chưa có lần ghi giờ nào.</p>')+(show.length<logs.length?'<button data-tt-more>Xem thêm</button>':'')+'<div class="tt-actions"><button data-tt-stat>Bảng thời gian theo tuần</button></div>';
+}
+function chosen(){const parts=choice.split(':');const t=T(parts[0]);return {t,i:parts.length>1?+parts[1]:null}}
+btn.onclick=()=>{if(!panel.hidden){close();return}panel.hidden=false;btn.setAttribute('aria-expanded','true');page=0;draw()};
+panel.onchange=e=>{if(e.target.id==='ttChoose'){choice=e.target.value;draw()}};
+panel.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
+ if('ttClose'in ds){close();return}
+ if('ttMore'in ds){page++;draw();return}
+ if('ttStat'in ds){close();S.view='stat';save();render();return}
+ if('ttOpen'in ds){const t=T(ds.ttOpen);if(t){close();openPeek(t)}return}
+ if('ttStop'in ds){const t=S.tasks.find(t=>t.runFrom);if(t){stopTask(t);touch();save();render();draw()}return}
+ if('ttStart'in ds||'ttManual'in ds){const {t,i}=chosen();if(!t)return;if('ttManual'in ds){close();openTime(btn,t.id,i);return}if(t.runFrom)stopTask(t);t.cur=i;startTask(t);touch();save();render();draw();return}
+ const idx=Number(ds.ttEdit??ds.ttResume??ds.ttDelete),l=(S.log||[])[idx];if(!l)return;
+ const sub=findSub(l),owner=T(l.task),t=sub?.t||owner;
+ if('ttDelete'in ds){if(!window.confirm('Xóa lần ghi giờ này?'))return;adjustLoggedTime(owner||t,l,-(l.e-l.s));S.log.splice(idx,1);touch();save();render();draw();return}
+ if(!t)return;
+ if('ttResume'in ds){if(t.runFrom)stopTask(t);t.cur=sub?.i??null;startTask(t);touch();save();render();draw();return}
+ if('ttEdit'in ds){close();openTime(btn,t.id,sub?.i??null);tEdit=idx;drawTime()}
+};
+document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!btn.contains(e.target))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close()});
+setInterval(()=>{if(panel.hidden)return;const t=S.tasks.find(t=>t.runFrom),x=document.getElementById('ttElapsed');if(x)x.textContent=t?headerTimerState(t).clock:'0:00:00';const day=iso(new Date()),start=+pd(day),end=+addD(pd(day),1),overlap=(a,b)=>Math.max(0,Math.min(b,end)-Math.max(a,start));const total=allLogs().reduce((a,l)=>a+overlap(l.s,l.e),0)+(t?overlap(t.runFrom,now()):0);document.getElementById('ttToday').textContent=dur2(total)+' / '+fmtH(cap());document.getElementById('ttProgress').style.width=Math.min(100,total/Math.max(1,cap()*36e5)*100)+'%';},1000);
 })();
 </script>
 </body>
