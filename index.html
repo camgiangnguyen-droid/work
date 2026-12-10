@@ -784,6 +784,17 @@ body.hide-calendar-meetings [data-calendar-meeting]{display:none!important}
 #board .column-body:hover::-webkit-scrollbar-thumb,#board .column-body:focus-within::-webkit-scrollbar-thumb{background:var(--mute)}
 @media(hover:none){#board .column-body{scrollbar-width:auto;scrollbar-color:auto}}
 </style>
+<style id="column-resize-v18">
+#board>.col.past-day:not(.today){background:color-mix(in srgb,var(--mute) 13%,var(--panel));border-color:var(--line)}
+#board>.col.past-day:not(.today)>.chs{background:inherit}
+#board>.col.past-day:not(.today) .ch h2,#board>.col.past-day:not(.today) .vt{color:var(--mute)}
+@media(min-width:761px){
+#board.dayb>.col[data-st]:not(.dfold):not(.min),#board:not(.dayb)>.col[data-st]:not(.dfold):not(.min),#board>.col[data-day]:not(.min):not(.dfold),#board>.col[data-period]:not(.min):not(.dfold){flex:0 0 var(--col-custom-width,300px);min-width:var(--col-custom-width,300px);max-width:var(--col-custom-width,300px);box-sizing:border-box;position:relative}
+#board>.col>.column-resizer{position:absolute;z-index:6;right:0;top:12px;bottom:12px;width:8px;cursor:col-resize;touch-action:none;opacity:0;border-right:2px solid transparent;outline-offset:-2px}
+#board>.col:hover>.column-resizer,#board>.col>.column-resizer:focus-visible,#board>.col>.column-resizer.resizing{opacity:1;border-right-color:var(--mute)}
+}
+@media(max-width:760px){#board>.col>.column-resizer{display:none}}
+</style>
 </head>
 <body>
 <nav class="work-nav" aria-label="Menu chính"><button type="button" data-work-view="task"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 8v8m6-8v5"/></svg>Quản lý task</button><button type="button" data-work-view="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8v-6"/></svg>Thống kê</button><button type="button" data-work-view="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 6h4"/></svg>Nhật ký</button><button type="button" id="previewDocs"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z"/></svg>File &amp; Tài liệu</button></nav>
@@ -1822,11 +1833,11 @@ function render(){
     const {groups:vis,periods,load}=weeklySchedule(ts);
     if(i===6&&S.fold?.[5]&&S.fold?.[6])return '';
     if(i===5&&S.fold?.[5]&&S.fold?.[6])return `<section class="weekend-fold"><b>Cuối tuần</b>${[5,6].map(j=>`<button type="button" class="col" data-open="${j}" data-day="${j}">${DAYS[j]}</button>`).join('')}</section>`;
-    if((S.fold||[])[i])return `<section class="col min${i===ti?' today':''}" data-day="${i}" data-open="${i}" role="button" tabindex="0" aria-label="Mở rộng ${d}" title="Mở rộng">
+    if((S.fold||[])[i])return `<section class="col min${i===ti?' today':''}${iso(dt)<iso(new Date())?' past-day':''}" data-day="${i}" data-open="${i}" role="button" tabindex="0" aria-label="Mở rộng ${d}" title="Mở rộng">
      <svg class="fold" viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2"><path d="M9 6l6 6-6 6"/></svg>
      ${ts.some(t=>t.runFrom)?'<i class="dot" title="Có task đang chạy"></i>':''}
      <div class="vt">${d}<span class="num">${dt.getDate()}/${dt.getMonth()+1}</span></div><span class="vc num">${ts.filter(t=>t.status!=='done').length}</span></section>`;
-    return `<section class="col${i===ti?' today':''}" data-day="${i}">
+    return `<section class="col${i===ti?' today':''}${iso(dt)<iso(new Date())?' past-day':''}" data-day="${i}">
      <div class="chs"><div class="ch"><h2>${d}</h2><span class="num dt">${dt.getDate()}/${dt.getMonth()+1}${i===ti?' · Hôm nay':''}</span><button class="fold" data-menu="${i}" aria-label="Tuỳ chọn cột" title="Tuỳ chọn"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button><button class="fold" data-fold="${i}" aria-label="Thu gọn ${d}" title="Thu gọn"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
      <div class="load${load>cap()?' hi':''}"><i style="width:${Math.min(100,load/cap()*100)}%"></i></div>
      <div class="lt"><span class="num">${fmtH(load)}</span> / ${cap()}h ước lượng · ${vis.length} task</div>
@@ -3623,6 +3634,9 @@ setInterval(()=>{if(panel.hidden)return;const t=S.tasks.find(t=>t.runFrom),x=doc
 </script>
 <script id="period-highlight-v15">
 (()=>{function refreshPeriod(){const p=focusPeriod(now()),id=['am','pm','eve'][p];document.querySelectorAll('#board > .col[data-period]').forEach(c=>c.classList.toggle('current-period',c.dataset.period===id));}refreshPeriod();setInterval(refreshPeriod,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPeriod()});})();
+</script>
+<script id="column-resize-script-v18">
+(()=>{const board=document.getElementById('board'),key='work-column-widths-v18';let widths={};try{widths=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}const clamp=n=>Math.max(220,Math.min(1000,n));const ident=c=>c.dataset.st!==undefined?'status:'+c.dataset.st:c.dataset.period!==undefined?'period:'+c.dataset.period:'day:'+c.dataset.day;const persist=()=>{try{localStorage.setItem(key,JSON.stringify(widths))}catch{}};function install(){board.querySelectorAll(':scope > .col[data-day],:scope > .col[data-st],:scope > .col[data-period]').forEach(c=>{if(c.matches('.min,.dfold,.todo'))return;const id=ident(c);if(Number.isFinite(widths[id]))c.style.setProperty('--col-custom-width',clamp(widths[id])+'px');if(c.querySelector(':scope > .column-resizer'))return;const h=document.createElement('span');h.className='column-resizer';h.tabIndex=0;h.setAttribute('role','separator');h.setAttribute('aria-orientation','vertical');h.setAttribute('aria-label','Kéo để đổi chiều rộng cột; nhấn đúp để đặt lại');h.draggable=false;h.addEventListener('dragstart',e=>e.preventDefault());const apply=n=>{widths[id]=clamp(n);c.style.setProperty('--col-custom-width',widths[id]+'px');h.setAttribute('aria-valuenow',String(widths[id]))};h.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();const x=e.clientX,w=c.getBoundingClientRect().width;h.setPointerCapture(e.pointerId);h.classList.add('resizing');const move=ev=>apply(w+ev.clientX-x);const end=()=>{h.removeEventListener('pointermove',move);h.classList.remove('resizing');persist()};h.addEventListener('pointermove',move);h.addEventListener('lostpointercapture',end,{once:true})});h.addEventListener('dblclick',e=>{e.stopPropagation();delete widths[id];c.style.removeProperty('--col-custom-width');persist()});h.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();apply(c.getBoundingClientRect().width+(e.key==='ArrowRight'?20:-20));persist()}});c.append(h)})}new MutationObserver(install).observe(board,{childList:true});install()})();
 </script>
 </body>
 </html>
