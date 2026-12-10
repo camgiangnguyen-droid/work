@@ -764,26 +764,74 @@ body.hide-calendar-meetings [data-calendar-meeting]{display:none!important}
 @container pomo (max-width:330px){.pomo .ring{width:76px;height:76px}.pomo .ctl .ic{width:30px;min-width:30px}.pomo .ctl .play{width:38px;height:38px;min-height:38px}}
 </style>
 <style id="hide-calendar-settings-v11">#calendarLink{display:none!important}</style>
+<style>#habitList .habit-weekday{display:block;font-size:11px;font-weight:500;color:var(--mute);line-height:1.3;margin-bottom:3px}</style>
+<style id="track-time-v12">
+#trackTimeBtn{display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:34px}
+#trackTimePanel{position:fixed;z-index:30;top:60px;right:16px;width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 76px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 12px 40px #0003;font-size:13px}
+#trackTimePanel[hidden]{display:none!important}#trackTimePanel button{cursor:pointer}#trackTimePanel .tt-head,#trackTimePanel .tt-row,#trackTimePanel .tt-date,#trackTimePanel .tt-actions{display:flex;align-items:center;gap:8px}#trackTimePanel .tt-head{justify-content:space-between;font-size:17px;font-weight:600}#trackTimePanel .tt-date{justify-content:space-between;margin:16px 0 6px;color:var(--mute)}#trackTimePanel .tt-progress{height:6px;background:var(--line);border-radius:8px;overflow:hidden;margin:12px 0}#trackTimePanel .tt-progress i{display:block;background:var(--acc);height:100%}#trackTimePanel .tt-form,#trackTimePanel .tt-row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:6px}#trackTimePanel select{width:100%;margin:7px 0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px}#trackTimePanel .tt-info{min-width:0;flex:1}#trackTimePanel .tt-info button{display:block;text-align:left;padding:0;border:0;background:none;color:var(--ink);font-weight:600;overflow-wrap:anywhere}#trackTimePanel small{display:block;color:var(--mute);margin-top:4px;overflow-wrap:anywhere}#trackTimePanel .tt-actions{justify-content:space-between;flex-wrap:wrap}#trackTimePanel .tt-run{color:var(--acc);font-weight:600}#trackTimePanel .tt-muted{color:var(--mute)}.ts .tn button[data-stat-task]{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}.ts .tn button[data-stat-task]:hover{text-decoration:underline}
+</style>
+<style id="track-time-v13">#trackTimePanel .tt-row[data-tt-edit]{cursor:pointer}#trackTimePanel .tt-row[data-tt-edit]:hover{border-color:var(--acc)}body.pd-open #pdPage{top:60px}body.pd-open>header{position:sticky;top:0;z-index:8}body.pd-open>header>*:not(#headerTimer):not(#trackTimeBtn){display:none!important}body.pd-open>header{display:flex!important;justify-content:flex-end;min-height:52px}body.pd-open #headerTimer:not([hidden]){display:flex!important}body.pd-open #headerTimer[hidden]{display:none!important}#trackTimeBtn{flex-shrink:0}</style>
+<style id="column-density-v15">
+#board > .col:not(.min):not(.dfold){padding:4px;gap:6px}
+#board > .col:not(.min):not(.dfold) > .chs{margin:-4px -4px 0;padding:8px 8px 6px;gap:6px}
+#board > .col.current-period{background:color-mix(in srgb,#329654 12%,var(--panel));border-color:#329654}
+#board > .col.current-period > .chs{background:inherit}
+#board > .col.current-period .ch h2{color:light-dark(#26773e,#75cf91)}
+#board .column-body{scrollbar-width:thin;scrollbar-color:transparent transparent}
+#board .column-body:hover,#board .column-body:focus-within{scrollbar-color:var(--mute) transparent}
+#board .column-body::-webkit-scrollbar{width:6px;height:6px}
+#board .column-body::-webkit-scrollbar-thumb{background:transparent;border-radius:8px}
+#board .column-body:hover::-webkit-scrollbar-thumb,#board .column-body:focus-within::-webkit-scrollbar-thumb{background:var(--mute)}
+@media(hover:none){#board .column-body{scrollbar-width:auto;scrollbar-color:auto}}
+</style>
+<style id="column-resize-v18">
+#board>.col.past-day:not(.today){background:color-mix(in srgb,var(--mute) 13%,var(--panel));border-color:var(--line)}
+#board>.col.past-day:not(.today)>.chs{background:inherit}
+#board>.col.past-day:not(.today) .ch h2,#board>.col.past-day:not(.today) .vt{color:var(--mute)}
+@media(min-width:761px){
+#board.dayb>.col[data-st]:not(.dfold):not(.min),#board:not(.dayb)>.col[data-st]:not(.dfold):not(.min),#board>.col[data-day]:not(.min):not(.dfold),#board>.col[data-period]:not(.min):not(.dfold){flex:0 0 var(--col-custom-width,300px);min-width:var(--col-custom-width,300px);max-width:var(--col-custom-width,300px);box-sizing:border-box;position:relative}
+#board>.col>.column-resizer{position:absolute;z-index:6;right:0;top:12px;bottom:12px;width:8px;cursor:col-resize;touch-action:none;opacity:0;border-right:2px solid transparent;outline-offset:-2px}
+#board>.col:hover>.column-resizer,#board>.col>.column-resizer:focus-visible,#board>.col>.column-resizer.resizing{opacity:1;border-right-color:var(--mute)}
+}
+@media(max-width:760px){#board>.col>.column-resizer{display:none}}
+</style>
+<style id="docs-header-v19">
+#pdPage>header{position:static;padding:0;margin:0;min-height:0;background:transparent;z-index:auto;justify-content:flex-start!important}
+#pdPage>header h1{font-size:clamp(22px,2vw,28px);line-height:1.25;margin:0 0 5px}
+#pdPage>header .pdmuted{display:block}
+body.pd-open>header{box-sizing:border-box;height:60px;min-height:60px;padding-top:6px;padding-bottom:6px}
+</style>
+<style id="layout-v20">
+#vSeg button{display:flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:0;padding:0 10px;white-space:nowrap}#vSeg button span{font-size:12px;font-weight:500}#vSeg svg{width:17px;height:17px;flex:none}#vSeg{flex-wrap:wrap}
+#board .card,#board .row,#board .subc,#board .list,#board .column-body,#board .subw,#board .subl,#board .pills,#board .spills{box-sizing:border-box;min-width:0;max-width:100%}
+#board .card.subcard{max-width:calc(100% - 16px)}#board .subw:not(.sep) .card.subcard{max-width:100%}
+#board .pills,#board .spills,#board .tags{flex-wrap:wrap;min-width:0}#board .pill{max-width:100%;min-width:0}#board .pill .tags{min-width:0;max-width:100%;overflow:hidden}#board .pill .num{min-width:0;overflow:hidden;text-overflow:ellipsis}#board .subc .stx,#board .rt{overflow-wrap:anywhere}#board .add input{min-width:0}#board .column-body{overflow-x:hidden}
+@media(min-width:761px){#board>.col.todo:not(.min){flex:0 0 var(--col-custom-width,300px);min-width:var(--col-custom-width,300px);max-width:var(--col-custom-width,300px);box-sizing:border-box;position:sticky;left:0}}
+body>header{padding-right:max(3vw,14px)}#headerActions{display:flex;align-items:center;gap:8px;margin-left:auto;order:99;flex:none}#headerActions button{display:grid;place-items:center;min-width:36px;min-height:36px;padding:4px;border-radius:9px}#headerActions #acct{position:static}#headerActions #previewAvatar{border-radius:50%;background:var(--acc);color:white;font-weight:600}#headerActions:has(#acct:not([hidden])) #previewAvatar{display:none}body.pd-open>header>#headerActions{display:flex!important}#headerActions #searchTask{width:36px}#headerActions #searchTask svg{flex:none}
+@media(max-width:760px){#vSeg button{padding:0 6px;gap:4px}#vSeg button span{font-size:11px}#headerActions{gap:4px}}
+</style>
+<style id="timesheet-v21">.stats-mode{display:flex;gap:4px;margin:0 0 12px}.stats-mode button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:650;border-color:var(--acc)}#stv>[hidden],.entry-day [hidden]{display:none!important}.entry-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.entry-head button,.entry-day td button[data-sheet-task]{border:0;background:none;color:var(--ink);text-align:left;font-weight:600;padding:4px 0}.entry-day td small{display:block;color:var(--mute);font-size:11px;margin-top:4px}.entry-scroll{overflow:auto}.entry-day table{border-collapse:collapse;width:100%;min-width:760px;font-size:13px}.entry-day th,.entry-day td{padding:10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}.entry-day th{color:var(--mute);font-weight:500}.entry-day td:first-child{width:34%;overflow-wrap:anywhere}.entry-day td:nth-child(2){width:23%;overflow-wrap:anywhere}.entry-day tr[data-sheet-edit]{cursor:pointer}.entry-day tr[data-sheet-edit]:hover{background:var(--bg)}.entry-toolbar{display:flex;justify-content:flex-end;margin-bottom:10px}.entry-day [data-sheet-add]{margin-top:12px}#sheetAddDialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:90vw}#sheetAddDialog select{max-width:100%;margin:12px 0}</style>
 </head>
 <body>
 <nav class="work-nav" aria-label="Menu chính"><button type="button" data-work-view="task"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 8v8m6-8v5"/></svg>Quản lý task</button><button type="button" data-work-view="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8v-6"/></svg>Thống kê</button><button type="button" data-work-view="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 6h4"/></svg>Nhật ký</button><button type="button" id="previewDocs"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z"/></svg>File &amp; Tài liệu</button></nav>
 <header>
   <h1>Study with me</h1>
-  <span id="acct" class="acct" hidden></span>
- <button type="button" id="searchTask" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>Tìm task</button>
-  <div class="wk"><div class="seg" id="vSeg" role="group" aria-label="Chế độ xem"><button data-v="board" aria-label="Bảng tuần" title="Bảng tuần"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="16" y="4" width="5" height="7" rx="1.5"/></svg></button><button data-v="day" aria-label="Trạng thái" title="Trạng thái"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6.5" r="2.5" stroke-dasharray="2 1.6"/><circle cx="6" cy="17.5" r="2.5"/><path d="M4.8 17.5l1 1 1.8-2"/><path d="M11 6.5h9M11 12h9M11 17.5h9"/><circle cx="6" cy="12" r="2.5"/></svg></button><button type="button" data-v="period" aria-label="Theo buổi" title="Theo buổi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2M4 12h2m12 0h2"/></svg></button><button data-v="cal" aria-label="Lịch tháng" title="Lịch tháng"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button><button data-v="stat" aria-label="Thống kê" title="Thống kê"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></button></div>
-   <div class="wnav"><button class="nav" id="wPrev" aria-label="Tuần trước" title="Tuần trước">‹</button><span id="wLbl" class="num"></span><button class="nav" id="wNext" aria-label="Tuần sau" title="Tuần sau">›</button><button class="nav" id="wNow" aria-label="Về tuần này" title="Về tuần này"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg></button></div><div class="wnav" id="dayRange" role="group" aria-label="Điều hướng ngày" hidden><button type="button" class="nav" id="rangePrev" aria-label="Lùi một ngày" title="Lùi một ngày">‹</button><button type="button" id="rangeField" aria-haspopup="dialog">Mọi ngày</button><button type="button" class="nav" id="rangeNext" aria-label="Tiến một ngày" title="Tiến một ngày">›</button></div></div>
+  
+ 
+  <div class="wk"><div class="seg" id="vSeg" role="group" aria-label="Chế độ xem"><button data-v="board" aria-label="Bảng tuần" title="Bảng tuần"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="16" y="4" width="5" height="7" rx="1.5"/></svg><span>Tuần</span></button><button data-v="day" aria-label="Trạng thái" title="Trạng thái"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6.5" r="2.5" stroke-dasharray="2 1.6"/><circle cx="6" cy="17.5" r="2.5"/><path d="M4.8 17.5l1 1 1.8-2"/><path d="M11 6.5h9M11 12h9M11 17.5h9"/><circle cx="6" cy="12" r="2.5"/></svg><span>Trạng thái</span></button><button type="button" data-v="period" aria-label="Theo buổi" title="Theo buổi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2M4 12h2m12 0h2"/></svg><span>Theo buổi</span></button><button data-v="cal" aria-label="Lịch tháng" title="Lịch tháng"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Lịch</span></button><button data-v="stat" aria-label="Thống kê" title="Thống kê"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Thống kê</span></button></div>
+   <div class="wnav"><button class="nav" id="wPrev" aria-label="Tuần trước" title="Tuần trước">‹</button><span id="wLbl" class="num"></span><button class="nav" id="wNext" aria-label="Tuần sau" title="Tuần sau">›</button><button type="button" class="nav" id="collapseOtherDays" title="Chỉ mở hôm nay" aria-label="Chỉ mở hôm nay">⇥</button><button class="nav" id="wNow" aria-label="Về tuần này" title="Về tuần này"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg></button></div><div class="wnav" id="dayRange" role="group" aria-label="Điều hướng ngày" hidden><button type="button" class="nav" id="rangePrev" aria-label="Lùi một ngày" title="Lùi một ngày">‹</button><button type="button" id="rangeField" aria-haspopup="dialog">Mọi ngày</button><button type="button" class="nav" id="rangeNext" aria-label="Tiến một ngày" title="Tiến một ngày">›</button></div></div>
   <div class="stats" id="stats"></div>
   <div id="headerTimer" role="group" aria-label="Công việc đang đếm giờ" hidden>
     <button id="headerTimerDetail" type="button"><span id="headerTimerTitle"></span><span id="headerTimerValue" class="num"></span></button>
     <button id="headerTimerStop" type="button" aria-label="Dừng đếm giờ" title="Dừng đếm giờ"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6" y="6" width="8" height="8" rx="1"/></svg></button>
   </div>
+  <button id="trackTimeBtn" type="button" title="Lịch sử ghi giờ" aria-label="Track Time" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="14" r="8"/><path d="M12 10v4l3 2M9 2h6M12 2v4M19 6l2 2"/></svg></button>
   <div class="seg wsg" id="wsSeg" role="group" aria-label="Không gian làm việc" style="margin-left:auto"></div>
   <button id="subBtn" class="fbtn subb" aria-haspopup="true" title="Cách hiện subtask"></button>
   <button id="fBtn" class="fbtn" aria-haspopup="true" title="Lọc theo trạng thái và tag"></button>
   <div class="flt" hidden><select id="fSel" aria-label="Lọc theo trạng thái"><option value="all">Mọi trạng thái</option><option value="open">Chưa xong</option><option value="done">Đã xong</option></select>
   <select id="fTag" aria-label="Lọc theo tag"></select></div>
-  <button id="bk" class="bkb" title="Sao lưu dữ liệu" aria-label="Sao lưu dữ liệu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>
+  <div id="headerActions"><button type="button" id="searchTask" aria-label="Tìm task" title="Tìm task" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></button><button type="button" id="headerSettings" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="8"/></svg></button><span id="acct" class="acct" hidden></span><button type="button" id="previewAvatar" title="Tài khoản demo" aria-label="Tài khoản demo">G</button></div><button id="bk" class="bkb" title="Sao lưu dữ liệu" aria-label="Sao lưu dữ liệu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>
   <div class="seg" id="calendarMode" role="group" aria-label="Bố cục Calendar" hidden>
     <button type="button" data-cal-mode="total">Tổng</button>
     <button type="button" data-cal-mode="period">Theo buổi</button>
@@ -1432,8 +1480,8 @@ function renderFilter(){renderWs();fieldCls();{const cur=SUBM.find(x=>x[0]===(S.
   {const n=(S.flt!=='all'?1:0)+(S.ftag?1:0);$('fBtn').innerHTML=`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Lọc${n?`<b class="fcnt">${n}</b>`:''}`;$('fBtn').classList.toggle('on',!!n)}
   if(S.ftag&&!(S.tags||[]).some(x=>x.id===S.ftag))S.ftag='';
   $('fTag').innerHTML='<option value="">Mọi tag</option>'+(S.tags||[]).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');$('fTag').value=S.ftag||''}
-function renderWeek(){S.view=S.view||'board';const cal=S.view==='cal';
-  $('calendarMode').hidden=!cal;
+function renderWeek(){S.view=S.view||'board';const cal=S.view==='cal';$('collapseOtherDays').hidden=S.view!=='board';
+  $('calendarMode').hidden=true;
   for(const button of $('calendarMode').querySelectorAll('[data-cal-mode]')){
     const selected=button.dataset.calMode===(S.calMode||'period');
     button.classList.toggle('on',selected);
@@ -1547,11 +1595,35 @@ function renderStats(){
     <div class="sl"><div class="sr sh3"><span></span><span class="sb3 hd" style="${gcols}">${NM.map((n,pi)=>`<span>${n} <em class="num">${workLabel(pi)}</em></span>`).join('')}</span><span></span><span class="sx"></span></div>${rows}</div>${outside?`<p class="sn">Ngoài khung giờ đã đặt · ${dur2(outside)}</p>`:''}${wl.length?`<div class="tlg">${wl.map(o=>`<span><i style="background:${o.x.color}"></i>${esc(o.x.name)} <b class="num">${Math.round(o.v/(tot||1)*100)}%</b> <span class="num">${dur2(o.v)}</span></span>`).join('')}</div>`:''}<p class="sn">Mỗi ngày chia 3 ô: Sáng (trước 12h, mục tiêu ${fmtH(amH())}), Chiều (12h–18h, mục tiêu ${fmtH(pmH())}), Tối (sau 18h). Màu = tag của task, rê chuột để xem giờ. Viền xanh = đủ mục tiêu ngày. Tính từ thời gian đếm giờ của các task.</p></div>
 `;
   $('stv').insertAdjacentHTML('afterbegin',sheetHTML(days,records));
+  const root=$('stv'),detail=S.statsDetail==='entries';
+  root.insertAdjacentHTML('afterbegin','<div class="stats-mode"><button data-stats-mode="overview" aria-pressed="'+(!detail)+'">Tổng quan</button><button data-stats-mode="entries" aria-pressed="'+detail+'">Chi tiết ghi giờ</button></div>');
+  if(detail){Array.from(root.children).slice(1).forEach(el=>el.hidden=true);root.insertAdjacentHTML('beforeend',timeSheetDetail(days));}
 }
 /* bảng chấm công theo tuần: dòng = task hoặc tag, cột = ngày, ô = thời gian tập trung */
+
+function timeSheetDetail(days){
+ const logs=(S.log||[]).map((l,i)=>({...l,i})).filter(l=>Number.isFinite(l.s)&&Number.isFinite(l.e)&&l.e>=l.s).filter(l=>{const t=T(l.task);return t?pass(t):!S.wsOn&&!S.ftag&&(!S.flt||S.flt==='all')});
+ const run=S.tasks.filter(t=>t.runFrom&&pass(t)).map(t=>({task:t.id,s:t.runFrom,e:now(),sub:t.cur,live:true}));
+ const hidden=S.statsHideWeekend, selected=S.statsEntryFold||{};
+ const rows=days.filter(d=>!hidden||d.getDay()%6!==0).map(d=>{
+ const day=iso(d),start=+pd(day),end=+addD(pd(day),1);
+ const entries=[...logs,...run].filter(l=>l.s<end&&l.e>start||l.s===l.e&&iso(new Date(l.s))===day).sort((a,b)=>a.s-b.s);
+ const sum=entries.reduce((a,l)=>a+Math.max(0,Math.min(end,l.e)-Math.max(start,l.s)),0);
+ const label=['CN','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'][d.getDay()]+', '+d.getDate()+'/'+(d.getMonth()+1);
+ const body=entries.map(l=>{
+ const t=T(l.task);let sub=l.subId?S.tasks.flatMap(o=>o.chk||[]).find(x=>x.timeId===l.subId):t?.chk?.[l.sub];
+ const name=t?.title||'(task đã xóa)',part=Math.max(0,Math.min(end,l.e)-Math.max(start,l.s));
+ const edit=!l.live&&t?'data-sheet-edit="'+l.i+'" tabindex="0"':'';
+ return '<tr '+edit+'><td><button data-sheet-task="'+esc(t?.id||'')+'" '+(!t?'disabled':'')+'>'+esc(name)+(sub?' › '+esc(sub.t):'')+'</button><small>'+(l.live?'Đang chạy':l.manual?'Nhập thủ công':'Start/Stop')+'</small></td><td>'+esc(l.note||'—')+'</td><td>'+(t?tagChips(t.tags||[]):'')+'</td><td class="num">'+hmT(Math.max(start,l.s))+'</td><td class="num">'+(l.live?'Đang chạy':l.e>=end?'24:00':hmT(l.e))+'</td><td class="num"><b>'+dur2(part)+'</b></td><td>'+(!l.live&&t?'<button data-sheet-edit="'+l.i+'" title="Sửa lần ghi">✎</button>':'')+'</td></tr>';
+ }).join('');
+ return '<section class="sc entry-day"><div class="entry-head"><button data-sheet-fold="'+day+'" aria-expanded="'+!selected[day]+'">'+(selected[day]?'›':'⌄')+' '+label+'</button><b class="num">'+dur2(sum)+' / '+fmtH(cap())+'</b></div><div '+(selected[day]?'hidden':'')+'><div class="entry-scroll"><table><thead><tr><th>Task / Subtask</th><th>Ghi chú</th><th>Tag</th><th>Bắt đầu</th><th>Kết thúc</th><th>Thời lượng</th><th></th></tr></thead><tbody>'+ (body||'<tr><td colspan="7">Chưa có lần ghi giờ</td></tr>')+'</tbody></table></div><button data-sheet-add="'+day+'">＋ Thêm lần ghi giờ</button></div></section>';
+ }).join('');
+ return '<div class="entry-toolbar"><label><input type="checkbox" id="statsHideWeekend" '+(hidden?'checked':'')+'> Ẩn cuối tuần</label></div>'+rows;
+}
+
 function sheetHTML(days,records){
   const g=S.sg||'task',ks=days.map(iso),W=['T2','T3','T4','T5','T6','T7','CN'],td=iso(new Date()),rows={};
-  const add=(key,lab,meta,di,ms)=>{const r=rows[key]=rows[key]||{lab,meta,v:Array(7).fill(0)};r.v[di]+=ms};
+  const add=(key,lab,meta,di,ms,id)=>{const r=rows[key]=rows[key]||{lab,meta,id,v:Array(7).fill(0)};r.v[di]+=ms};
   for(const {date,ms,task,sub} of records){
     const day=ks.indexOf(date);
     if(day<0)continue;
@@ -1563,7 +1635,7 @@ function sheetHTML(days,records){
       const subTitle=S.subMode==='sep'?sub?.t:'';
       const key=JSON.stringify([title.trim().toLowerCase(),subTitle?.trim().toLowerCase(),tag?.id]);
       const label=subTitle?esc(title)+' › '+esc(subTitle):esc(title);
-      add(key,label,tag?tagChips([tag.id]):'',day,ms);
+      add(key,label,tag?tagChips([tag.id]):'',day,ms,task?.id);
     }
   }
   const list=Object.values(rows).map(r=>({...r,tot:r.v.reduce((x,y)=>x+y,0)})).sort((x,y)=>y.tot-x.tot);
@@ -1571,7 +1643,7 @@ function sheetHTML(days,records){
   const head=days.map((d,i)=>`<th class="${ks[i]===td?'now':''}${i>4?' we':''}"><span>${W[i]}, ${d.getDate()}/${d.getMonth()+1}</span><b class="num">${f(col[i])}</b><i class="bar"><i style="width:${Math.min(100,col[i]/goal*100).toFixed(1)}%;background:${col[i]>goal*1.0001?'#d64545':'#3b82f6'}"></i></i></th>`).join('');
   return `<div class="sc tsheet"><div class="shh"><h2>Bảng thời gian theo tuần</h2><div class="seg" id="sgSeg" role="group" aria-label="Nhóm theo"><button data-g="task" aria-pressed="${g==='task'}" class="${g==='task'?'on':''}">Theo task</button><button data-g="tag" aria-pressed="${g==='tag'}" class="${g==='tag'?'on':''}">Theo tag</button></div></div>
    <div class="scroll"><table class="ts"><thead><tr><th class="tl">${g==='tag'?'Tag':'Task'}</th>${head}<th class="tt"><span>Tổng</span><b class="num">${f(tot)}</b><i class="bar"><i style="width:${Math.min(100,tot/(goal*5)*100).toFixed(1)}%;background:#3b82f6"></i></i></th></tr></thead>
-   <tbody>${list.map(r=>`<tr><td class="tl"><div class="tn">${r.lab}</div>${r.meta?`<div class="tmeta">${r.meta}</div>`:''}</td>${r.v.map((v,i)=>`<td class="num${ks[i]===td?' now':''}${i>4?' we':''}">${v?f(v):'<span class="dash">—</span>'}</td>`).join('')}<td class="num tt"><b>${f(r.tot)}</b></td></tr>`).join('')||`<tr><td colspan="9" class="sn">Tuần này chưa có thời gian tập trung nào.</td></tr>`}</tbody></table></div>
+   <tbody>${list.map(r=>`<tr><td class="tl"><div class="tn">${r.id?`<button type="button" data-stat-task="${esc(r.id)}">${r.lab}</button>`:r.lab}</div>${r.meta?`<div class="tmeta">${r.meta}</div>`:''}</td>${r.v.map((v,i)=>`<td class="num${ks[i]===td?' now':''}${i>4?' we':''}">${v?f(v):'<span class="dash">—</span>'}</td>`).join('')}<td class="num tt"><b>${f(r.tot)}</b></td></tr>`).join('')||`<tr><td colspan="9" class="sn">Tuần này chưa có thời gian tập trung nào.</td></tr>`}</tbody></table></div>
    </div>`}
 /* cột Todo bên lịch: gom task cùng tên; % xong = tổng ước lượng các ngày đã check xong / tổng ước lượng; còn ngày trễ chưa xong thì đỏ */
 function calTodo(days,td){const a0=iso(days[0]),a1=iso(days[days.length-1]),g=new Map();
@@ -1686,7 +1758,7 @@ function periodCols(){
         const {task,item,index}=row,key=esc(periodRowKey(row));
         const markup=index===undefined?card0(task,!task.chk?.[task.cur]).replace('<article ',`<article data-period-row="${key}" `)
           :`<article class="card subcard${task.runFrom&&task.cur===index?' sub-running':''}" data-period-row="${key}" data-id="${esc(task.id)}" style="--kc:${keyCol(task)}"><span class="subof">${esc(task.key||'')}${task.key?' · ':''}${esc(task.title)} · ${dLbl(date)}</span><div class="subl solo">${subHTML(task,item,index)}</div></article>`;
-        columns.get(period).cards.push(markup);
+        if(task.runFrom&&(index===undefined?task.cur==null:task.cur===index))columns.get(period).cards.unshift(markup);else columns.get(period).cards.push(markup);
       }
     }
   }
@@ -1695,7 +1767,7 @@ function periodCols(){
       const {cards,estimate,done}=columns.get(period),title=label;
       const limit=limits[index];
       const capacity=hours(estimate).replace(/h$/,'')+'/'+hours(limit);
-      return `<section class="col dcol" data-period="${period}" aria-label="${label}"><div class="chs"><div class="ch"><h2 title="${workLabel(index)}">${title}</h2><span class="num stn period-board-load${estimate>limit+1e-8?' over':''}" title="Giờ ước tính / giờ có thể xếp">${capacity}</span></div><div class="period-board-done">Đã xong <b class="num">${hours(done)}/${hours(estimate)}</b></div></div><div class="column-body"><div class="list">${cards.join('')||'<p class="empty">Chưa có việc trong buổi này</p>'}</div><form class="add" data-period="${period}"><input name="t" placeholder="+ Thêm task" aria-label="Thêm task buổi ${label.toLowerCase()}" autocomplete="off"><button class="pri">Thêm</button></form></div></section>`;
+      return `<section class="col dcol${focusPeriod(now())===index?' current-period':''}" data-period="${period}" aria-label="${label}"><div class="chs"><div class="ch"><h2 title="${workLabel(index)}">${title}</h2><span class="num stn period-board-load${estimate>limit+1e-8?' over':''}" title="Giờ ước tính / giờ có thể xếp">${capacity}</span></div><div class="period-board-done">Đã xong <b class="num">${hours(done)}/${hours(estimate)}</b></div></div><div class="column-body"><div class="list">${cards.join('')||'<p class="empty">Chưa có việc trong buổi này</p>'}</div><form class="add" data-period="${period}"><input name="t" placeholder="+ Thêm task" aria-label="Thêm task buổi ${label.toLowerCase()}" autocomplete="off"><button class="pri">Thêm</button></form></div></section>`;
     }).join('');
 }
 let calendarMarkup={grid:null,todo:null};
@@ -1736,7 +1808,7 @@ function updateCalendar(todoMarkup,gridMarkup){
   else if(pageTop>0)window.scrollTo({top:window.scrollY+delta,behavior:'instant'});
 }
 function renderCal(){
-  const total=S.calMode==='total';
+  const total=true;
   const a=calStart(),td=iso(new Date()),c=cap(),lead=(a.getDay()+6)%7;
   const last=new Date(a.getFullYear(),a.getMonth()+1,0).getDate();
   const days=Array.from({length:Math.ceil((last+lead)/7)*7},(_,i)=>addD(a,i-lead));
@@ -1801,11 +1873,11 @@ function render(){
     const {groups:vis,periods,load}=weeklySchedule(ts);
     if(i===6&&S.fold?.[5]&&S.fold?.[6])return '';
     if(i===5&&S.fold?.[5]&&S.fold?.[6])return `<section class="weekend-fold"><b>Cuối tuần</b>${[5,6].map(j=>`<button type="button" class="col" data-open="${j}" data-day="${j}">${DAYS[j]}</button>`).join('')}</section>`;
-    if((S.fold||[])[i])return `<section class="col min${i===ti?' today':''}" data-day="${i}" data-open="${i}" role="button" tabindex="0" aria-label="Mở rộng ${d}" title="Mở rộng">
+    if((S.fold||[])[i])return `<section class="col min${i===ti?' today':''}${iso(dt)<iso(new Date())?' past-day':''}" data-day="${i}" data-open="${i}" role="button" tabindex="0" aria-label="Mở rộng ${d}" title="Mở rộng">
      <svg class="fold" viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2"><path d="M9 6l6 6-6 6"/></svg>
      ${ts.some(t=>t.runFrom)?'<i class="dot" title="Có task đang chạy"></i>':''}
      <div class="vt">${d}<span class="num">${dt.getDate()}/${dt.getMonth()+1}</span></div><span class="vc num">${ts.filter(t=>t.status!=='done').length}</span></section>`;
-    return `<section class="col${i===ti?' today':''}" data-day="${i}">
+    return `<section class="col${i===ti?' today':''}${iso(dt)<iso(new Date())?' past-day':''}" data-day="${i}">
      <div class="chs"><div class="ch"><h2>${d}</h2><span class="num dt">${dt.getDate()}/${dt.getMonth()+1}${i===ti?' · Hôm nay':''}</span><button class="fold" data-menu="${i}" aria-label="Tuỳ chọn cột" title="Tuỳ chọn"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button><button class="fold" data-fold="${i}" aria-label="Thu gọn ${d}" title="Thu gọn"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
      <div class="load${load>cap()?' hi':''}"><i style="width:${Math.min(100,load/cap()*100)}%"></i></div>
      <div class="lt"><span class="num">${fmtH(load)}</span> / ${cap()}h ước lượng · ${vis.length} task</div>
@@ -2303,9 +2375,10 @@ function applyClock(ok){const i=$('clockIn');if(i.hidden)return;i.hidden=true;$(
   save();render()}
 $('clockIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();applyClock(true)}else if(e.key==='Escape')applyClock(false)};
 $('clockIn').onblur=()=>applyClock(true);
+$('collapseOtherDays').onclick=()=>{S.wk=0;const ti=todayIdx();S.fold=Array.from({length:8},(_,i)=>i===7?+(S.fold?.[7]||0):+(i!==ti));save();render()};
 $('vSeg').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){S.view=b.dataset.v;save();render()}});
 const shift=n=>{if(S.view==='cal')S.cm=(S.cm||0)+n;else if(S.view==='day')S.dd=(S.dd||0)+n;else S.wk=(S.wk||0)+n;save();render()};
-$('stv').addEventListener('click',e=>{const b=e.target.closest('#sgSeg [data-g]');if(b){S.sg=b.dataset.g;save();renderStats()}});
+$('stv').addEventListener('click',e=>{const mode=e.target.closest('[data-stats-mode]');if(mode){S.statsDetail=mode.dataset.statsMode;save();renderStats();return}const task=e.target.closest('[data-sheet-task]');if(task){openPeek(T(task.dataset.sheetTask));return}const fold=e.target.closest('[data-sheet-fold]');if(fold){S.statsEntryFold||={};S.statsEntryFold[fold.dataset.sheetFold]=!S.statsEntryFold[fold.dataset.sheetFold];save();renderStats();return}const ed=e.target.closest('[data-sheet-edit]');if(ed){const idx=+ed.dataset.sheetEdit,l=S.log[idx],owner=l&&T(l.task);if(!owner)return;const sub=l.subId?S.tasks.flatMap(t=>(t.chk||[]).map((x,i)=>({t,x,i}))).find(a=>a.x.timeId===l.subId):owner.chk?.[l.sub]?{t:owner,i:l.sub}:null;openTime(ed,sub?.t.id||owner.id,sub?.i??null);tEdit=idx;drawTime();return}const add=e.target.closest('[data-sheet-add]');if(add){const dlg=document.getElementById('sheetAddDialog');dlg.dataset.day=add.dataset.sheetAdd;dlg.querySelector('select').replaceChildren(new Option('Chọn task / subtask',''),...S.tasks.filter(pass).flatMap(t=>[new Option(t.title,t.id),...(t.chk||[]).map((x,i)=>new Option('↳ '+t.title+' / '+x.t,t.id+':'+i))]));dlg.showModal();return}const t=e.target.closest('[data-stat-task]');if(t){openPeek(T(t.dataset.statTask));return}const b=e.target.closest('#sgSeg [data-g]');if(b){S.sg=b.dataset.g;save();renderStats()}});
 $('rangeField').onclick=()=>{
   const [from,to]=activeDayRange();$('dayFrom').value=from;$('dayTo').value=to;$('rangePicker').showModal();
 };
@@ -2469,7 +2542,7 @@ const pDur=v=>{v=String(v||'').toLowerCase().replace(',','.');let ms=0,m;if((m=v
 const hmT=ts=>{const d=new Date(ts),z=n=>String(n).padStart(2,'0');return z(d.getHours())+':'+z(d.getMinutes())};
 var tEdit=null,tRate=0,timeSub=null;
 function timeEntries(t){return timeSub===null?(S.log||[]).filter(x=>x.task===t.id):t.chk?.[timeSub]?subLogs(t,t.chk[timeSub],timeSub):[]}
-function adjustLoggedTime(t,entry,delta){const owner=T(entry.task);if(owner)owner.spent=Math.max(0,(owner.spent||0)+delta);if(timeSub!==null&&t.chk?.[timeSub]){const sub=t.chk[timeSub];sub.s=Math.max(0,(sub.s||0)+delta)}} // index trong S.log của lần ghi giờ đang sửa
+function adjustLoggedTime(t,entry,delta){const owner=T(entry.task);if(owner)owner.spent=Math.max(0,(owner.spent||0)+delta);let sub=entry.subId?S.tasks.flatMap(o=>o.chk||[]).find(x=>x.timeId===entry.subId):owner?.chk?.[entry.sub];if(sub)sub.s=Math.max(0,(sub.s||0)+delta)} // index trong S.log của lần ghi giờ đang sửa
 function drawTime(){const t=T(tagTask),m=$('menu');if(!t)return;
   const sub=timeSub===null?null:t.chk?.[timeSub],run=!!t.runFrom&&(!sub||t.cur===timeSub);
   const sp=sub?(sub.s||0)+(run?now()-t.runFrom:0):spent(t);
@@ -2857,7 +2930,7 @@ ${esc(x.t)}</textarea></div><div class="ckactions"><label class="ckday"><span ar
    row('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5v4l3 2','Trạng thái',`<button type="button" class="pill stp s-${stOf(t)}" data-a="st" title="Đổi trạng thái"><i></i><span>${STN[stOf(t)]}</span></button>`)+
    row('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4','Ngày',`<input type="date" id="pkDt" value="${t.date||''}">`)+
    row('M4 6h16v14H4zM4 10h16','Deadline',`<input type="date" id="pkDue" aria-label="Deadline" value="${esc(t.deadline||'')}">`)+
-   row('M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9','Ước lượng',`<div><b>${fmtH(ckGroup(t).reduce((sum,entry)=>sum+subEstimate(entry),0))||'0h'}</b></div><small> Tổng ước lượng subtask</small>`)+
+   row('M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9','Ước lượng',ckGroup(t).some(entry=>entry.chk?.length)?`<div><b>${fmtH(ckGroup(t).reduce((sum,entry)=>sum+subEstimate(entry),0))||'0h'}</b></div><small> Tổng ước lượng subtask</small>`:`<input id="pkE" aria-label="Ước lượng task" value="${ownEstimate(t)?esc(fmtH(ownEstimate(t))):''}" placeholder="VD: 1h 30m" autocomplete="off">`)+
    row('M5 21V4h11l-2 4 2 4H5','Độ khẩn',`<select id="pkU">${prioritySelect(t.urg)}</select>`)+
    row('M3 12V4h8l9 9-8 8-9-9Zm4-4h.01','Tag',`<button type="button" class="pkbtn" data-a="tag" id="pkTag">${(t.tags||[]).length?tagChips(t.tags):'<span class="pke">Trống</span>'}</button>`)+
    row('M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z','Thời gian',`<button type="button" class="pkbtn" data-a="time" id="pkTm"><span class="num">${t.runFrom?hms(spent(t)):dur2(spent(t))}</span><span class="pke">${(S.log||[]).filter(x=>x.task===t.id).length} lần ghi giờ</span></button>`)+
@@ -2943,7 +3016,7 @@ $('pkT').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$
 $('pkD').addEventListener('input',e=>{const t=T(peekT);if(!t)return;ckGroup(t).forEach(x=>x.desc=e.target.value);pkSave(false)});
 $('pkP').addEventListener('change',e=>{const t=T(peekT);if(!t)return;const id=e.target.id,v=e.target.value;
   if(id==='pkSt')setStatus(t,v);else if(id==='pkDt')t.date=v||null;else if(id==='pkDue')ckGroup(t).forEach(x=>x.deadline=v||null);else if(id==='pkU')t.urg=+v;
-  else if(id==='pkE'){const estimate=parseOwnEstimate(v);if(estimate!==null)t.est=estimate;}else if(id==='pkL')t.url=v.trim()||undefined;else if(id==='pkK'){const nk=taskCode(v),group=ckGroup(t),other=keyTask(nk);
+  else if(id==='pkE'){if(ckGroup(t).some(entry=>entry.chk?.length))return;const estimate=parseOwnEstimate(v);if(estimate===null||!Number.isFinite(estimate)||estimate<0){e.target.value=ownEstimate(t)?fmtH(ownEstimate(t)):'';e.target.setCustomValidity('Nhập thời gian hợp lệ, VD: 1h 30m');e.target.reportValidity();e.target.setCustomValidity('');return}t.est=estimate;}else if(id==='pkL')t.url=v.trim()||undefined;else if(id==='pkK'){const nk=taskCode(v),group=ckGroup(t),other=keyTask(nk);
     if(nk&&other&&!group.includes(other)){e.target.value=t.key||'';e.target.setCustomValidity('Mã '+nk+' đã thuộc về task khác.');e.target.reportValidity();e.target.setCustomValidity('');return}
     if(nk)group.forEach(x=>{x.key=nk})}
   touch();save();render()});
@@ -3174,6 +3247,7 @@ function renderJournalHabits(){
   row.append(column('Hoạt động'));
   for(const date of days){
     const cell=column(String(date.getDate()));
+    const weekday=document.createElement('span');weekday.className='habit-weekday';weekday.textContent=['CN','T2','T3','T4','T5','T6','T7'][date.getDay()];cell.prepend(weekday);
     cell.title=journalDateFormat.format(date);
     cell.classList.toggle('habit-selected',iso(date)===journalDay);
     row.append(cell);
@@ -3552,6 +3626,65 @@ ed.addEventListener('input',()=>{normalize();snapshot();let s=selected(),b=topBl
 ed.addEventListener('pointermove',e=>{if(!visible()||!menu.hidden)return;let b=topBlock(e.target);if(!b)return;block=b;let r=b.getBoundingClientRect();place(handle,r.left-68,r.top)});$('pdHandleAdd').onclick=()=>{let r=handle.getBoundingClientRect();showMenu(r.left,r.bottom+3)};$('pdBlockMore').onclick=()=>{let r=handle.getBoundingClientRect();showMenu(r.left,r.bottom+3,'','more')};$('pdGrip').ondragstart=e=>{drag=block;e.dataTransfer.setData('text/plain','pd-block');e.dataTransfer.effectAllowed='move'};ed.addEventListener('dragover',e=>{if(drag)e.preventDefault()});ed.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();let dest=topBlock(e.target);if(dest&&dest!==drag){let r=dest.getBoundingClientRect();if(e.clientY<r.top+r.height/2)dest.before(drag);else dest.after(drag);changed()}drag=null;hide()});$('pdGrip').ondragend=()=>{drag=null};document.addEventListener('pointerdown',e=>{if(!visible())return;if(!ed.contains(e.target)&&!menu.contains(e.target)&&!floating.contains(e.target)&&!handle.contains(e.target)&&e.target!==add)hide()});
 ed.addEventListener('click',e=>{let a=e.target.closest('a');if(!a)return;if(a.dataset.page){e.preventDefault();let x=api.get(a.dataset.page);if(x){api.edit(x);opened()}}else if(a.dataset.file){e.preventDefault();let x=api.get(a.dataset.file);if(x){let link=document.createElement('a');link.href=x.data;link.download=x.name;link.click()}}else if(a.href&&(e.ctrlKey||e.metaKey)){e.preventDefault();window.open(a.href,'_blank','noopener,noreferrer')}});ed.addEventListener('change',()=>snapshot());ed.addEventListener('paste',e=>{e.preventDefault();let files=[...e.clipboardData.files];if(files.length){block=topBlock(getSelection().anchorNode)||ed.lastElementChild;attach(files[0],files[0].type.startsWith('image/')?'image':'file',false);return}let text=e.clipboardData.getData('text/plain');if(text.includes('\t')){let t=document.createElement('table');for(let line of text.trimEnd().split(/\r?\n/)){let r=t.insertRow();for(let c of line.split('\t'))r.insertCell().textContent=c}block=topBlock(getSelection().anchorNode)||ed.lastElementChild;insertNode(t)}else{document.execCommand('insertText',false,text);changed()}});
 })();
+</script>
+<section id="trackTimePanel" aria-label="Track Time" hidden></section>
+<script id="track-time-script-v12">
+(()=>{
+const panel=document.getElementById('trackTimePanel'),btn=document.getElementById('trackTimeBtn');let choice='',page=0;
+const findSub=l=>l.subId?S.tasks.flatMap(t=>(t.chk||[]).map((x,i)=>({t,x,i}))).find(a=>a.x.timeId===l.subId):T(l.task)?.chk?.[l.sub]?{t:T(l.task),x:T(l.task).chk[l.sub],i:l.sub}:null;
+const valid=l=>Number.isFinite(l.s)&&Number.isFinite(l.e)&&l.e>=l.s;
+const allLogs=()=> (S.log||[]).map((l,i)=>({...l,i})).filter(valid).sort((a,b)=>b.s-a.s);
+function close(){panel.hidden=true;btn.setAttribute('aria-expanded','false')}
+function draw(){
+ if(panel.hidden)return;
+ const active=S.tasks.find(t=>t.runFrom),today=iso(new Date()),logs=allLogs(),start=+pd(today),end=+addD(pd(today),1),overlap=(a,b)=>Math.max(0,Math.min(b,end)-Math.max(a,start));
+ const total=logs.reduce((a,l)=>a+overlap(l.s,l.e),0)+(active?overlap(active.runFrom,now()):0),goal=Math.max(1,cap()*36e5);
+ const label=active?(active.chk?.[active.cur]?.t||active.title):'Chưa chọn task';
+ const opts=S.tasks.filter(t=>t.status!=='done').flatMap(t=>[{v:t.id,l:t.title},...(t.chk||[]).map((x,i)=>({v:t.id+':'+i,l:'↳ '+t.title+' / '+x.t,d:x.d})).filter(x=>!x.d)]);
+ if(!opts.some(x=>x.v===choice))choice='';
+ let grouped='',day='',show=logs.slice(0,(page+1)*30);
+ const totals={};logs.forEach(l=>{let k=iso(new Date(l.s));totals[k]=(totals[k]||0)+l.e-l.s});
+ for(const l of show){const k=iso(new Date(l.s)),t=T(l.task),sub=findSub(l);if(day!==k){day=k;grouped+='<div class="tt-date"><b>'+esc(dLbl(k))+'</b><b>'+dur2(totals[k])+'</b></div>'}
+ grouped+='<div class="tt-row" '+(t?'data-tt-edit="'+l.i+'" tabindex="0" role="button" aria-label="Chỉnh sửa lần ghi giờ"':'')+'><div class="tt-info"><button data-tt-edit="'+l.i+'" '+(!t?'disabled':'')+' title="Chỉnh sửa thời gian">'+esc(t?.title||'(task đã xóa)')+(sub?' › '+esc(sub.x.t):'')+'</button><small>'+hmT(l.s)+' – '+(iso(new Date(l.e))!==k?esc(dLbl(iso(new Date(l.e))))+' ':'')+hmT(l.e)+' · '+(l.manual?'Nhập thủ công':'Start/Stop')+'</small>'+(l.note?'<small>'+esc(l.note)+'</small>':'')+'</div><b class="num">'+dur2(l.e-l.s)+'</b>'+(t?'<button data-tt-edit="'+l.i+'" title="Sửa giờ">✎</button><button data-tt-resume="'+l.i+'" title="Tiếp tục">▶</button>':'')+'<button data-tt-delete="'+l.i+'" title="Xóa lần ghi">×</button></div>';
+ }
+ panel.innerHTML='<div class="tt-head"><span>◷ Track Time</span><span class="num" id="ttToday">'+dur2(total)+' / '+fmtH(cap())+'</span><button data-tt-close aria-label="Đóng">×</button></div><div class="tt-progress"><i id="ttProgress" style="width:'+Math.min(100,total/goal*100)+'%"></i></div><div class="tt-form"><div class="tt-muted">Task đang tập trung</div><b>'+esc(label)+'</b><div class="tt-actions"><strong id="ttElapsed" class="num tt-run">'+(active?headerTimerState(active).clock:'0:00:00')+'</strong>'+(active?'<button data-tt-stop>■ Dừng</button>':'')+'</div><select id="ttChoose" aria-label="Chọn task"><option value="">Chọn task / subtask</option>'+opts.map(x=>'<option value="'+esc(x.v)+'" '+(choice===x.v?'selected':'')+'>'+esc(x.l)+'</option>').join('')+'</select><div class="tt-actions"><button data-tt-start '+(!choice?'disabled':'')+'>▶ Start</button><button data-tt-manual '+(!choice?'disabled':'')+'>+ Nhập thời gian</button></div></div><b>Lịch sử ghi giờ</b>'+(grouped||'<p class="tt-muted">Chưa có lần ghi giờ nào.</p>')+(show.length<logs.length?'<button data-tt-more>Xem thêm</button>':'')+'<div class="tt-actions"><button data-tt-stat>Bảng thời gian theo tuần</button></div>';
+}
+function chosen(){const parts=choice.split(':');const t=T(parts[0]);return {t,i:parts.length>1?+parts[1]:null}}
+btn.onclick=()=>{if(!panel.hidden){close();return}panel.hidden=false;btn.setAttribute('aria-expanded','true');page=0;draw()};
+panel.addEventListener('keydown',e=>{if(e.target.matches('.tt-row[data-tt-edit]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.click()}});
+panel.onchange=e=>{if(e.target.id==='ttChoose'){choice=e.target.value;draw()}};
+panel.onclick=e=>{
+ const b=e.target.closest('button,[data-tt-edit]');if(!b)return;const ds=b.dataset;
+ if('ttClose'in ds){close();return}
+ if('ttMore'in ds){page++;draw();return}
+ if('ttStat'in ds){close();S.view='stat';save();render();return}
+ if('ttOpen'in ds){const t=T(ds.ttOpen);if(t){close();openPeek(t)}return}
+ if('ttStop'in ds){const t=S.tasks.find(t=>t.runFrom);if(t){stopTask(t);touch();save();render();draw()}return}
+ if('ttStart'in ds||'ttManual'in ds){const {t,i}=chosen();if(!t)return;if('ttManual'in ds){close();openTime(btn,t.id,i);return}if(t.runFrom)stopTask(t);t.cur=i;startTask(t);touch();save();render();draw();return}
+ const idx=Number(ds.ttEdit??ds.ttResume??ds.ttDelete),l=(S.log||[])[idx];if(!l)return;
+ const sub=findSub(l),owner=T(l.task),t=sub?.t||owner;
+ if('ttDelete'in ds){if(!window.confirm('Xóa lần ghi giờ này?'))return;adjustLoggedTime(owner||t,l,-(l.e-l.s));S.log.splice(idx,1);touch();save();render();draw();return}
+ if(!t)return;
+ if('ttResume'in ds){if(t.runFrom)stopTask(t);t.cur=sub?.i??null;startTask(t);touch();save();render();draw();return}
+ if('ttEdit'in ds){close();openTime(btn,t.id,sub?.i??null);tEdit=idx;drawTime();const m=$('menu'),r=btn.getBoundingClientRect();m.style.top=Math.max(8,Math.min(innerHeight-m.offsetHeight-8,r.bottom+6))+'px';}
+};
+document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!btn.contains(e.target))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close()});
+setInterval(()=>{if(panel.hidden)return;const t=S.tasks.find(t=>t.runFrom),x=document.getElementById('ttElapsed');if(x)x.textContent=t?headerTimerState(t).clock:'0:00:00';const day=iso(new Date()),start=+pd(day),end=+addD(pd(day),1),overlap=(a,b)=>Math.max(0,Math.min(b,end)-Math.max(a,start));const total=allLogs().reduce((a,l)=>a+overlap(l.s,l.e),0)+(t?overlap(t.runFrom,now()):0);document.getElementById('ttToday').textContent=dur2(total)+' / '+fmtH(cap());document.getElementById('ttProgress').style.width=Math.min(100,total/Math.max(1,cap()*36e5)*100)+'%';},1000);
+})();
+</script>
+<script id="period-highlight-v15">
+(()=>{function refreshPeriod(){const p=focusPeriod(now()),id=['am','pm','eve'][p];document.querySelectorAll('#board > .col[data-period]').forEach(c=>c.classList.toggle('current-period',c.dataset.period===id));}refreshPeriod();setInterval(refreshPeriod,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPeriod()});})();
+</script>
+<script id="column-resize-script-v18">
+(()=>{const board=document.getElementById('board'),key='work-column-widths-v18';let widths={};try{widths=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}const clamp=n=>Math.max(220,Math.min(1000,n));const ident=c=>c.classList.contains('todo')?'todo':c.dataset.st!==undefined?'status:'+c.dataset.st:c.dataset.period!==undefined?'period:'+c.dataset.period:'day:'+c.dataset.day;const persist=()=>{try{localStorage.setItem(key,JSON.stringify(widths))}catch{}};function install(){board.querySelectorAll(':scope > .col[data-day],:scope > .col[data-st],:scope > .col[data-period]').forEach(c=>{if(c.matches('.min,.dfold'))return;const id=ident(c);if(Number.isFinite(widths[id]))c.style.setProperty('--col-custom-width',clamp(widths[id])+'px');if(c.querySelector(':scope > .column-resizer'))return;const h=document.createElement('span');h.className='column-resizer';h.tabIndex=0;h.setAttribute('role','separator');h.setAttribute('aria-orientation','vertical');h.setAttribute('aria-label','Kéo để đổi chiều rộng cột; nhấn đúp để đặt lại');h.draggable=false;h.addEventListener('dragstart',e=>e.preventDefault());const apply=n=>{widths[id]=clamp(n);c.style.setProperty('--col-custom-width',widths[id]+'px');h.setAttribute('aria-valuenow',String(widths[id]))};h.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();const x=e.clientX,w=c.getBoundingClientRect().width;h.setPointerCapture(e.pointerId);h.classList.add('resizing');const move=ev=>apply(w+ev.clientX-x);const end=()=>{h.removeEventListener('pointermove',move);h.classList.remove('resizing');persist()};h.addEventListener('pointermove',move);h.addEventListener('lostpointercapture',end,{once:true})});h.addEventListener('dblclick',e=>{e.stopPropagation();delete widths[id];c.style.removeProperty('--col-custom-width');persist()});h.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();apply(c.getBoundingClientRect().width+(e.key==='ArrowRight'?20:-20));persist()}});c.append(h)})}new MutationObserver(install).observe(board,{childList:true});install()})();
+</script>
+<script id="header-actions-v20">
+(()=>{const settings=document.getElementById('headerSettings'),avatar=document.getElementById('previewAvatar');settings.onclick=()=>{if(document.body.classList.contains('pd-open')||S.view==='journal'||S.view==='stat'||S.view==='cal'){document.querySelector('.work-nav [data-work-view="task"]')?.click();S.view='board';save();render()}if(S.pmin){S.pmin=false;save();render()}if(document.getElementById('cfg').hidden)document.getElementById('pCfg').click();document.getElementById('cfg').scrollIntoView({block:'nearest'})};avatar.onclick=()=>{document.querySelector('#acct .av')?.click()}})();
+</script>
+<dialog id="sheetAddDialog"><form method="dialog"><b>Thêm lần ghi giờ</b><div><select required aria-label="Chọn task"></select></div><button value="cancel" formnovalidate>Hủy</button> <button value="ok">Tiếp tục</button></form></dialog>
+<script id="timesheet-script-v21">
+(()=>{const dlg=document.getElementById('sheetAddDialog'),root=document.getElementById('stv');root.addEventListener('change',e=>{if(e.target.id==='statsHideWeekend'){S.statsHideWeekend=e.target.checked;save();renderStats()}});root.addEventListener('keydown',e=>{if(e.target.matches('tr[data-sheet-edit]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.click()}});dlg.addEventListener('close',()=>{if(dlg.returnValue!=='ok')return;const [id,i]=dlg.querySelector('select').value.split(':');if(!T(id))return;const anchor=root.querySelector('[data-sheet-add="'+dlg.dataset.day+'"]')||root;openTime(anchor,id,i===undefined?null:+i);document.getElementById('tmD').value=dlg.dataset.day;});})();
 </script>
 </body>
 </html>
