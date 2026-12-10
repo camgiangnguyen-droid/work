@@ -2865,7 +2865,7 @@ ${esc(x.t)}</textarea></div><div class="ckactions"><label class="ckday"><span ar
    row('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5v4l3 2','Trạng thái',`<button type="button" class="pill stp s-${stOf(t)}" data-a="st" title="Đổi trạng thái"><i></i><span>${STN[stOf(t)]}</span></button>`)+
    row('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4','Ngày',`<input type="date" id="pkDt" value="${t.date||''}">`)+
    row('M4 6h16v14H4zM4 10h16','Deadline',`<input type="date" id="pkDue" aria-label="Deadline" value="${esc(t.deadline||'')}">`)+
-   row('M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9','Ước lượng',`<div><b>${fmtH(ckGroup(t).reduce((sum,entry)=>sum+subEstimate(entry),0))||'0h'}</b></div><small> Tổng ước lượng subtask</small>`)+
+   row('M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9','Ước lượng',ckGroup(t).some(entry=>entry.chk?.length)?`<div><b>${fmtH(ckGroup(t).reduce((sum,entry)=>sum+subEstimate(entry),0))||'0h'}</b></div><small> Tổng ước lượng subtask</small>`:`<input id="pkE" aria-label="Ước lượng task" value="${ownEstimate(t)?esc(fmtH(ownEstimate(t))):''}" placeholder="VD: 1h 30m" autocomplete="off">`)+
    row('M5 21V4h11l-2 4 2 4H5','Độ khẩn',`<select id="pkU">${prioritySelect(t.urg)}</select>`)+
    row('M3 12V4h8l9 9-8 8-9-9Zm4-4h.01','Tag',`<button type="button" class="pkbtn" data-a="tag" id="pkTag">${(t.tags||[]).length?tagChips(t.tags):'<span class="pke">Trống</span>'}</button>`)+
    row('M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z','Thời gian',`<button type="button" class="pkbtn" data-a="time" id="pkTm"><span class="num">${t.runFrom?hms(spent(t)):dur2(spent(t))}</span><span class="pke">${(S.log||[]).filter(x=>x.task===t.id).length} lần ghi giờ</span></button>`)+
@@ -2951,7 +2951,7 @@ $('pkT').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$
 $('pkD').addEventListener('input',e=>{const t=T(peekT);if(!t)return;ckGroup(t).forEach(x=>x.desc=e.target.value);pkSave(false)});
 $('pkP').addEventListener('change',e=>{const t=T(peekT);if(!t)return;const id=e.target.id,v=e.target.value;
   if(id==='pkSt')setStatus(t,v);else if(id==='pkDt')t.date=v||null;else if(id==='pkDue')ckGroup(t).forEach(x=>x.deadline=v||null);else if(id==='pkU')t.urg=+v;
-  else if(id==='pkE'){const estimate=parseOwnEstimate(v);if(estimate!==null)t.est=estimate;}else if(id==='pkL')t.url=v.trim()||undefined;else if(id==='pkK'){const nk=taskCode(v),group=ckGroup(t),other=keyTask(nk);
+  else if(id==='pkE'){if(ckGroup(t).some(entry=>entry.chk?.length))return;const estimate=parseOwnEstimate(v);if(estimate===null||!Number.isFinite(estimate)||estimate<0){e.target.value=ownEstimate(t)?fmtH(ownEstimate(t)):'';e.target.setCustomValidity('Nhập thời gian hợp lệ, VD: 1h 30m');e.target.reportValidity();e.target.setCustomValidity('');return}t.est=estimate;}else if(id==='pkL')t.url=v.trim()||undefined;else if(id==='pkK'){const nk=taskCode(v),group=ckGroup(t),other=keyTask(nk);
     if(nk&&other&&!group.includes(other)){e.target.value=t.key||'';e.target.setCustomValidity('Mã '+nk+' đã thuộc về task khác.');e.target.reportValidity();e.target.setCustomValidity('');return}
     if(nk)group.forEach(x=>{x.key=nk})}
   touch();save();render()});
