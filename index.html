@@ -770,7 +770,7 @@ body.hide-calendar-meetings [data-calendar-meeting]{display:none!important}
 #trackTimePanel{position:fixed;z-index:30;top:60px;right:16px;width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 76px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 12px 40px #0003;font-size:13px}
 #trackTimePanel[hidden]{display:none!important}#trackTimePanel button{cursor:pointer}#trackTimePanel .tt-head,#trackTimePanel .tt-row,#trackTimePanel .tt-date,#trackTimePanel .tt-actions{display:flex;align-items:center;gap:8px}#trackTimePanel .tt-head{justify-content:space-between;font-size:17px;font-weight:600}#trackTimePanel .tt-date{justify-content:space-between;margin:16px 0 6px;color:var(--mute)}#trackTimePanel .tt-progress{height:6px;background:var(--line);border-radius:8px;overflow:hidden;margin:12px 0}#trackTimePanel .tt-progress i{display:block;background:var(--acc);height:100%}#trackTimePanel .tt-form,#trackTimePanel .tt-row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:6px}#trackTimePanel select{width:100%;margin:7px 0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px}#trackTimePanel .tt-info{min-width:0;flex:1}#trackTimePanel .tt-info button{display:block;text-align:left;padding:0;border:0;background:none;color:var(--ink);font-weight:600;overflow-wrap:anywhere}#trackTimePanel small{display:block;color:var(--mute);margin-top:4px;overflow-wrap:anywhere}#trackTimePanel .tt-actions{justify-content:space-between;flex-wrap:wrap}#trackTimePanel .tt-run{color:var(--acc);font-weight:600}#trackTimePanel .tt-muted{color:var(--mute)}.ts .tn button[data-stat-task]{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}.ts .tn button[data-stat-task]:hover{text-decoration:underline}
 </style>
-<style id="track-time-v13">#trackTimePanel .tt-row[data-tt-edit]{cursor:pointer}#trackTimePanel .tt-row[data-tt-edit]:hover{border-color:var(--acc)}body.pd-open #pdPage{top:60px}body.pd-open header{position:sticky;top:0;z-index:8}body.pd-open header>*:not(#headerTimer):not(#trackTimeBtn){display:none!important}body.pd-open header{display:flex!important;justify-content:flex-end;min-height:52px}body.pd-open #headerTimer:not([hidden]){display:flex!important}body.pd-open #headerTimer[hidden]{display:none!important}#trackTimeBtn{flex-shrink:0}</style>
+<style id="track-time-v13">#trackTimePanel .tt-row[data-tt-edit]{cursor:pointer}#trackTimePanel .tt-row[data-tt-edit]:hover{border-color:var(--acc)}body.pd-open #pdPage{top:60px}body.pd-open>header{position:sticky;top:0;z-index:8}body.pd-open>header>*:not(#headerTimer):not(#trackTimeBtn){display:none!important}body.pd-open>header{display:flex!important;justify-content:flex-end;min-height:52px}body.pd-open #headerTimer:not([hidden]){display:flex!important}body.pd-open #headerTimer[hidden]{display:none!important}#trackTimeBtn{flex-shrink:0}</style>
 <style id="column-density-v15">
 #board > .col:not(.min):not(.dfold){padding:4px;gap:6px}
 #board > .col:not(.min):not(.dfold) > .chs{margin:-4px -4px 0;padding:8px 8px 6px;gap:6px}
@@ -794,6 +794,12 @@ body.hide-calendar-meetings [data-calendar-meeting]{display:none!important}
 #board>.col:hover>.column-resizer,#board>.col>.column-resizer:focus-visible,#board>.col>.column-resizer.resizing{opacity:1;border-right-color:var(--mute)}
 }
 @media(max-width:760px){#board>.col>.column-resizer{display:none}}
+</style>
+<style id="docs-header-v19">
+#pdPage>header{position:static;padding:0;margin:0;min-height:0;background:transparent;z-index:auto;justify-content:flex-start!important}
+#pdPage>header h1{font-size:clamp(22px,2vw,28px);line-height:1.25;margin:0 0 5px}
+#pdPage>header .pdmuted{display:block}
+body.pd-open>header{box-sizing:border-box;height:60px;min-height:60px;padding-top:6px;padding-bottom:6px}
 </style>
 </head>
 <body>
