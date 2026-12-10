@@ -810,6 +810,7 @@ body.pd-open>header{box-sizing:border-box;height:60px;min-height:60px;padding-to
 body>header{padding-right:max(3vw,14px)}#headerActions{display:flex;align-items:center;gap:8px;margin-left:auto;order:99;flex:none}#headerActions button{display:grid;place-items:center;min-width:36px;min-height:36px;padding:4px;border-radius:9px}#headerActions #acct{position:static}#headerActions #previewAvatar{border-radius:50%;background:var(--acc);color:white;font-weight:600}#headerActions:has(#acct:not([hidden])) #previewAvatar{display:none}body.pd-open>header>#headerActions{display:flex!important}#headerActions #searchTask{width:36px}#headerActions #searchTask svg{flex:none}
 @media(max-width:760px){#vSeg button{padding:0 6px;gap:4px}#vSeg button span{font-size:11px}#headerActions{gap:4px}}
 </style>
+<style id="timesheet-v21">.stats-mode{display:flex;gap:4px;margin:0 0 12px}.stats-mode button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:650;border-color:var(--acc)}#stv>[hidden],.entry-day [hidden]{display:none!important}.entry-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.entry-head button,.entry-day td button[data-sheet-task]{border:0;background:none;color:var(--ink);text-align:left;font-weight:600;padding:4px 0}.entry-day td small{display:block;color:var(--mute);font-size:11px;margin-top:4px}.entry-scroll{overflow:auto}.entry-day table{border-collapse:collapse;width:100%;min-width:760px;font-size:13px}.entry-day th,.entry-day td{padding:10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}.entry-day th{color:var(--mute);font-weight:500}.entry-day td:first-child{width:34%;overflow-wrap:anywhere}.entry-day td:nth-child(2){width:23%;overflow-wrap:anywhere}.entry-day tr[data-sheet-edit]{cursor:pointer}.entry-day tr[data-sheet-edit]:hover{background:var(--bg)}.entry-toolbar{display:flex;justify-content:flex-end;margin-bottom:10px}.entry-day [data-sheet-add]{margin-top:12px}#sheetAddDialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:90vw}#sheetAddDialog select{max-width:100%;margin:12px 0}</style>
 </head>
 <body>
 <nav class="work-nav" aria-label="Menu chính"><button type="button" data-work-view="task"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 8v8m6-8v5"/></svg>Quản lý task</button><button type="button" data-work-view="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8v-6"/></svg>Thống kê</button><button type="button" data-work-view="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 6h4"/></svg>Nhật ký</button><button type="button" id="previewDocs"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z"/></svg>File &amp; Tài liệu</button></nav>
@@ -1594,8 +1595,32 @@ function renderStats(){
     <div class="sl"><div class="sr sh3"><span></span><span class="sb3 hd" style="${gcols}">${NM.map((n,pi)=>`<span>${n} <em class="num">${workLabel(pi)}</em></span>`).join('')}</span><span></span><span class="sx"></span></div>${rows}</div>${outside?`<p class="sn">Ngoài khung giờ đã đặt · ${dur2(outside)}</p>`:''}${wl.length?`<div class="tlg">${wl.map(o=>`<span><i style="background:${o.x.color}"></i>${esc(o.x.name)} <b class="num">${Math.round(o.v/(tot||1)*100)}%</b> <span class="num">${dur2(o.v)}</span></span>`).join('')}</div>`:''}<p class="sn">Mỗi ngày chia 3 ô: Sáng (trước 12h, mục tiêu ${fmtH(amH())}), Chiều (12h–18h, mục tiêu ${fmtH(pmH())}), Tối (sau 18h). Màu = tag của task, rê chuột để xem giờ. Viền xanh = đủ mục tiêu ngày. Tính từ thời gian đếm giờ của các task.</p></div>
 `;
   $('stv').insertAdjacentHTML('afterbegin',sheetHTML(days,records));
+  const root=$('stv'),detail=S.statsDetail==='entries';
+  root.insertAdjacentHTML('afterbegin','<div class="stats-mode"><button data-stats-mode="overview" aria-pressed="'+(!detail)+'">Tổng quan</button><button data-stats-mode="entries" aria-pressed="'+detail+'">Chi tiết ghi giờ</button></div>');
+  if(detail){Array.from(root.children).slice(1).forEach(el=>el.hidden=true);root.insertAdjacentHTML('beforeend',timeSheetDetail(days));}
 }
 /* bảng chấm công theo tuần: dòng = task hoặc tag, cột = ngày, ô = thời gian tập trung */
+
+function timeSheetDetail(days){
+ const logs=(S.log||[]).map((l,i)=>({...l,i})).filter(l=>Number.isFinite(l.s)&&Number.isFinite(l.e)&&l.e>=l.s).filter(l=>{const t=T(l.task);return t?pass(t):!S.wsOn&&!S.ftag&&(!S.flt||S.flt==='all')});
+ const run=S.tasks.filter(t=>t.runFrom&&pass(t)).map(t=>({task:t.id,s:t.runFrom,e:now(),sub:t.cur,live:true}));
+ const hidden=S.statsHideWeekend, selected=S.statsEntryFold||{};
+ const rows=days.filter(d=>!hidden||d.getDay()%6!==0).map(d=>{
+ const day=iso(d),start=+pd(day),end=+addD(pd(day),1);
+ const entries=[...logs,...run].filter(l=>l.s<end&&l.e>start||l.s===l.e&&iso(new Date(l.s))===day).sort((a,b)=>a.s-b.s);
+ const sum=entries.reduce((a,l)=>a+Math.max(0,Math.min(end,l.e)-Math.max(start,l.s)),0);
+ const label=['CN','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'][d.getDay()]+', '+d.getDate()+'/'+(d.getMonth()+1);
+ const body=entries.map(l=>{
+ const t=T(l.task);let sub=l.subId?S.tasks.flatMap(o=>o.chk||[]).find(x=>x.timeId===l.subId):t?.chk?.[l.sub];
+ const name=t?.title||'(task đã xóa)',part=Math.max(0,Math.min(end,l.e)-Math.max(start,l.s));
+ const edit=!l.live&&t?'data-sheet-edit="'+l.i+'" tabindex="0"':'';
+ return '<tr '+edit+'><td><button data-sheet-task="'+esc(t?.id||'')+'" '+(!t?'disabled':'')+'>'+esc(name)+(sub?' › '+esc(sub.t):'')+'</button><small>'+(l.live?'Đang chạy':l.manual?'Nhập thủ công':'Start/Stop')+'</small></td><td>'+esc(l.note||'—')+'</td><td>'+(t?tagChips(t.tags||[]):'')+'</td><td class="num">'+hmT(Math.max(start,l.s))+'</td><td class="num">'+(l.live?'Đang chạy':l.e>=end?'24:00':hmT(l.e))+'</td><td class="num"><b>'+dur2(part)+'</b></td><td>'+(!l.live&&t?'<button data-sheet-edit="'+l.i+'" title="Sửa lần ghi">✎</button>':'')+'</td></tr>';
+ }).join('');
+ return '<section class="sc entry-day"><div class="entry-head"><button data-sheet-fold="'+day+'" aria-expanded="'+!selected[day]+'">'+(selected[day]?'›':'⌄')+' '+label+'</button><b class="num">'+dur2(sum)+' / '+fmtH(cap())+'</b></div><div '+(selected[day]?'hidden':'')+'><div class="entry-scroll"><table><thead><tr><th>Task / Subtask</th><th>Ghi chú</th><th>Tag</th><th>Bắt đầu</th><th>Kết thúc</th><th>Thời lượng</th><th></th></tr></thead><tbody>'+ (body||'<tr><td colspan="7">Chưa có lần ghi giờ</td></tr>')+'</tbody></table></div><button data-sheet-add="'+day+'">＋ Thêm lần ghi giờ</button></div></section>';
+ }).join('');
+ return '<div class="entry-toolbar"><label><input type="checkbox" id="statsHideWeekend" '+(hidden?'checked':'')+'> Ẩn cuối tuần</label></div>'+rows;
+}
+
 function sheetHTML(days,records){
   const g=S.sg||'task',ks=days.map(iso),W=['T2','T3','T4','T5','T6','T7','CN'],td=iso(new Date()),rows={};
   const add=(key,lab,meta,di,ms,id)=>{const r=rows[key]=rows[key]||{lab,meta,id,v:Array(7).fill(0)};r.v[di]+=ms};
@@ -2353,7 +2378,7 @@ $('clockIn').onblur=()=>applyClock(true);
 $('collapseOtherDays').onclick=()=>{S.wk=0;const ti=todayIdx();S.fold=Array.from({length:8},(_,i)=>i===7?+(S.fold?.[7]||0):+(i!==ti));save();render()};
 $('vSeg').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){S.view=b.dataset.v;save();render()}});
 const shift=n=>{if(S.view==='cal')S.cm=(S.cm||0)+n;else if(S.view==='day')S.dd=(S.dd||0)+n;else S.wk=(S.wk||0)+n;save();render()};
-$('stv').addEventListener('click',e=>{const t=e.target.closest('[data-stat-task]');if(t){openPeek(T(t.dataset.statTask));return}const b=e.target.closest('#sgSeg [data-g]');if(b){S.sg=b.dataset.g;save();renderStats()}});
+$('stv').addEventListener('click',e=>{const mode=e.target.closest('[data-stats-mode]');if(mode){S.statsDetail=mode.dataset.statsMode;save();renderStats();return}const task=e.target.closest('[data-sheet-task]');if(task){openPeek(T(task.dataset.sheetTask));return}const fold=e.target.closest('[data-sheet-fold]');if(fold){S.statsEntryFold||={};S.statsEntryFold[fold.dataset.sheetFold]=!S.statsEntryFold[fold.dataset.sheetFold];save();renderStats();return}const ed=e.target.closest('[data-sheet-edit]');if(ed){const idx=+ed.dataset.sheetEdit,l=S.log[idx],owner=l&&T(l.task);if(!owner)return;const sub=l.subId?S.tasks.flatMap(t=>(t.chk||[]).map((x,i)=>({t,x,i}))).find(a=>a.x.timeId===l.subId):owner.chk?.[l.sub]?{t:owner,i:l.sub}:null;openTime(ed,sub?.t.id||owner.id,sub?.i??null);tEdit=idx;drawTime();return}const add=e.target.closest('[data-sheet-add]');if(add){const dlg=document.getElementById('sheetAddDialog');dlg.dataset.day=add.dataset.sheetAdd;dlg.querySelector('select').replaceChildren(new Option('Chọn task / subtask',''),...S.tasks.filter(pass).flatMap(t=>[new Option(t.title,t.id),...(t.chk||[]).map((x,i)=>new Option('↳ '+t.title+' / '+x.t,t.id+':'+i))]));dlg.showModal();return}const t=e.target.closest('[data-stat-task]');if(t){openPeek(T(t.dataset.statTask));return}const b=e.target.closest('#sgSeg [data-g]');if(b){S.sg=b.dataset.g;save();renderStats()}});
 $('rangeField').onclick=()=>{
   const [from,to]=activeDayRange();$('dayFrom').value=from;$('dayTo').value=to;$('rangePicker').showModal();
 };
@@ -3656,6 +3681,10 @@ setInterval(()=>{if(panel.hidden)return;const t=S.tasks.find(t=>t.runFrom),x=doc
 </script>
 <script id="header-actions-v20">
 (()=>{const settings=document.getElementById('headerSettings'),avatar=document.getElementById('previewAvatar');settings.onclick=()=>{if(document.body.classList.contains('pd-open')||S.view==='journal'||S.view==='stat'||S.view==='cal'){document.querySelector('.work-nav [data-work-view="task"]')?.click();S.view='board';save();render()}if(S.pmin){S.pmin=false;save();render()}if(document.getElementById('cfg').hidden)document.getElementById('pCfg').click();document.getElementById('cfg').scrollIntoView({block:'nearest'})};avatar.onclick=()=>{alert('Bản demo: dữ liệu lưu riêng, tài khoản thật không kết nối.')}})();
+</script>
+<dialog id="sheetAddDialog"><form method="dialog"><b>Thêm lần ghi giờ</b><div><select required aria-label="Chọn task"></select></div><button value="cancel" formnovalidate>Hủy</button> <button value="ok">Tiếp tục</button></form></dialog>
+<script id="timesheet-script-v21">
+(()=>{const dlg=document.getElementById('sheetAddDialog'),root=document.getElementById('stv');root.addEventListener('change',e=>{if(e.target.id==='statsHideWeekend'){S.statsHideWeekend=e.target.checked;save();renderStats()}});root.addEventListener('keydown',e=>{if(e.target.matches('tr[data-sheet-edit]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.click()}});dlg.addEventListener('close',()=>{if(dlg.returnValue!=='ok')return;const [id,i]=dlg.querySelector('select').value.split(':');if(!T(id))return;const anchor=root.querySelector('[data-sheet-add="'+dlg.dataset.day+'"]')||root;openTime(anchor,id,i===undefined?null:+i);document.getElementById('tmD').value=dlg.dataset.day;});})();
 </script>
 </body>
 </html>
