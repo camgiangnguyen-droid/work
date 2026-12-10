@@ -747,6 +747,23 @@ body.hide-calendar-meetings [data-calendar-meeting]{display:none!important}
 .card.subcard .subc.run{background:transparent;box-shadow:none;border-color:transparent;}
 .card.subcard.sel{outline:none;border-left-color:var(--acc);}
 </style>
+<style id="status-card-width-v8">
+@media (min-width:1001px){
+  #board:not(.dayb) > .col[data-st]:not(.dfold):not(.min){flex:0 0 450px;min-width:450px;max-width:450px;box-sizing:border-box}
+  #board.dayb > .col[data-st]:not(.dfold):not(.min){flex:0 0 450px;min-width:450px;max-width:450px;box-sizing:border-box}
+}
+</style>
+<style id="todo-sticky-v9">
+@media (min-width:1001px){
+  #board > .col.todo{position:sticky;left:0;top:0;z-index:5;isolation:isolate;align-self:flex-start;box-shadow:5px 0 9px -6px rgba(0,0,0,.28)}
+  #board > .col.todo:not(.min){background:var(--panel)}
+}
+</style>
+<style id="music-layout-v10">
+.pomo{grid-template-columns:auto minmax(0,1fr)}.pomo .info{min-width:0;overflow-wrap:anywhere}.pomo .ctl{min-width:0;flex-wrap:wrap;row-gap:4px}.pomo .bask{min-width:0}.pomo .pile{min-width:0}
+@container pomo (max-width:330px){.pomo .ring{width:76px;height:76px}.pomo .ctl .ic{width:30px;min-width:30px}.pomo .ctl .play{width:38px;height:38px;min-height:38px}}
+</style>
+<style id="hide-calendar-settings-v11">#calendarLink{display:none!important}</style>
 </head>
 <body>
 <nav class="work-nav" aria-label="Menu chính"><button type="button" data-work-view="task"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 8v8m6-8v5"/></svg>Quản lý task</button><button type="button" data-work-view="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8v-6"/></svg>Thống kê</button><button type="button" data-work-view="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 6h4"/></svg>Nhật ký</button><button type="button" id="previewDocs"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z"/></svg>File &amp; Tài liệu</button></nav>
@@ -871,7 +888,7 @@ body.hide-calendar-meetings [data-calendar-meeting]{display:none!important}
       </section>
   </div>
 </section>
-<aside class="pomo" id="pomo" aria-label="Pomodoro"><div id="previewMusic" style="padding:8px;display:none"><input id="previewMusicQuery" placeholder="Tìm nhạc / link YouTube" style="width:100%;padding:7px"><button id="previewMusicGo">Tìm / chọn</button><button data-preview-song="jfKfPfyJRdk">Lofi Girl</button><button data-preview-song="suoo5_h3KWU">Nhạc mặc định</button></div>
+<aside class="pomo" id="pomo" aria-label="Pomodoro">
   <div class="pgrip" id="pGrip" title="Kéo để đổi độ rộng · bấm đúp để về mặc định" aria-hidden="true"></div>
   <div class="dial">
     <div class="ring"><svg viewBox="-50 -56 100 106" aria-hidden="true"><use href="#tom" id="tqA" x="-50" y="-56" width="100" height="106" class="tm tq-bg"/><clipPath id="tqC"><path id="tqY" transform="translate(0 60)" d="M-140 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0q10 -4 20 0t20 0V120H-140Z"><animateTransform attributeName="transform" type="translate" from="0 0" to="40 0" dur="2.4s" repeatCount="indefinite" additive="sum"/></path></clipPath><g clip-path="url(#tqC)"><use href="#tom" id="tqB" x="-50" y="-56" width="100" height="106" class="tm"/></g></svg><button class="clock num" id="clock" title="Bấm để chỉnh thời gian">25:00</button><input id="clockIn" class="clock num" hidden aria-label="Chỉnh thời gian, vd 25, 10:30, 1h"></div>
@@ -2749,7 +2766,6 @@ $('cMusB').onclick=()=>{const id=ytIdOf($('cMus').value);if(!id){musMsg('Link ch
 $('cMus').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('cMusB').click()}};
 $('cMusR').onclick=()=>{setMusic(null)};
 musMsg();
-$('previewMusicGo').onclick=()=>{let q=$('previewMusicQuery').value.trim(),i=ytIdOf(q);if(i){setMusic(i);ytLoad()}else if(q)window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q),'_blank','noopener')};document.querySelectorAll('[data-preview-song]').forEach(b=>b.onclick=()=>{setMusic(b.dataset.previewSong);ytLoad()});const updatePreviewMusic=()=>{$('previewMusic').style.display=S.mode==='nhac'?'block':'none'};updatePreviewMusic();$('mSeg').addEventListener('click',()=>setTimeout(updatePreviewMusic));
 $('pMus').onclick=()=>{S.musicOff=!S.musicOff;save();ytLoad();render()};
 $('mSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;S.mode=b.dataset.m;S.amb=S.mode==='pomo'||S.mode==='nhac'?(S.amb==='kinh'||S.amb==='cafe'?'yt':S.amb||'yt'):S.mode;if(S.mode==='nhac'){S.amb='yt';ytLoad()}
   if(ambKind){ambPreview=false;ambStop()}save();render();renderPile();ambUI();music()});
