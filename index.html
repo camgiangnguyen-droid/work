@@ -1707,7 +1707,7 @@ function periodCols(){
         const {task,item,index}=row,key=esc(periodRowKey(row));
         const markup=index===undefined?card0(task,!task.chk?.[task.cur]).replace('<article ',`<article data-period-row="${key}" `)
           :`<article class="card subcard${task.runFrom&&task.cur===index?' sub-running':''}" data-period-row="${key}" data-id="${esc(task.id)}" style="--kc:${keyCol(task)}"><span class="subof">${esc(task.key||'')}${task.key?' · ':''}${esc(task.title)} · ${dLbl(date)}</span><div class="subl solo">${subHTML(task,item,index)}</div></article>`;
-        columns.get(period).cards.push(markup);
+        if(task.runFrom&&(index===undefined?task.cur==null:task.cur===index))columns.get(period).cards.unshift(markup);else columns.get(period).cards.push(markup);
       }
     }
   }
