@@ -771,6 +771,19 @@ body.hide-calendar-meetings [data-calendar-meeting]{display:none!important}
 #trackTimePanel[hidden]{display:none!important}#trackTimePanel button{cursor:pointer}#trackTimePanel .tt-head,#trackTimePanel .tt-row,#trackTimePanel .tt-date,#trackTimePanel .tt-actions{display:flex;align-items:center;gap:8px}#trackTimePanel .tt-head{justify-content:space-between;font-size:17px;font-weight:600}#trackTimePanel .tt-date{justify-content:space-between;margin:16px 0 6px;color:var(--mute)}#trackTimePanel .tt-progress{height:6px;background:var(--line);border-radius:8px;overflow:hidden;margin:12px 0}#trackTimePanel .tt-progress i{display:block;background:var(--acc);height:100%}#trackTimePanel .tt-form,#trackTimePanel .tt-row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:6px}#trackTimePanel select{width:100%;margin:7px 0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px}#trackTimePanel .tt-info{min-width:0;flex:1}#trackTimePanel .tt-info button{display:block;text-align:left;padding:0;border:0;background:none;color:var(--ink);font-weight:600;overflow-wrap:anywhere}#trackTimePanel small{display:block;color:var(--mute);margin-top:4px;overflow-wrap:anywhere}#trackTimePanel .tt-actions{justify-content:space-between;flex-wrap:wrap}#trackTimePanel .tt-run{color:var(--acc);font-weight:600}#trackTimePanel .tt-muted{color:var(--mute)}.ts .tn button[data-stat-task]{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}.ts .tn button[data-stat-task]:hover{text-decoration:underline}
 </style>
 <style id="track-time-v13">#trackTimePanel .tt-row[data-tt-edit]{cursor:pointer}#trackTimePanel .tt-row[data-tt-edit]:hover{border-color:var(--acc)}body.pd-open #pdPage{top:60px}body.pd-open header{position:sticky;top:0;z-index:8}body.pd-open header>*:not(#headerTimer):not(#trackTimeBtn){display:none!important}body.pd-open header{display:flex!important;justify-content:flex-end;min-height:52px}body.pd-open #headerTimer:not([hidden]){display:flex!important}body.pd-open #headerTimer[hidden]{display:none!important}#trackTimeBtn{flex-shrink:0}</style>
+<style id="column-density-v15">
+#board > .col:not(.min):not(.dfold){padding:4px;gap:6px}
+#board > .col:not(.min):not(.dfold) > .chs{margin:-4px -4px 0;padding:8px 8px 6px;gap:6px}
+#board > .col.current-period{background:color-mix(in srgb,#329654 12%,var(--panel));border-color:#329654}
+#board > .col.current-period > .chs{background:inherit}
+#board > .col.current-period .ch h2{color:light-dark(#26773e,#75cf91)}
+#board .column-body{scrollbar-width:thin;scrollbar-color:transparent transparent}
+#board .column-body:hover,#board .column-body:focus-within{scrollbar-color:var(--mute) transparent}
+#board .column-body::-webkit-scrollbar{width:6px;height:6px}
+#board .column-body::-webkit-scrollbar-thumb{background:transparent;border-radius:8px}
+#board .column-body:hover::-webkit-scrollbar-thumb,#board .column-body:focus-within::-webkit-scrollbar-thumb{background:var(--mute)}
+@media(hover:none){#board .column-body{scrollbar-width:auto;scrollbar-color:auto}}
+</style>
 </head>
 <body>
 <nav class="work-nav" aria-label="Menu chính"><button type="button" data-work-view="task"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 8v8m6-8v5"/></svg>Quản lý task</button><button type="button" data-work-view="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8v-6"/></svg>Thống kê</button><button type="button" data-work-view="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 6h4"/></svg>Nhật ký</button><button type="button" id="previewDocs"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z"/></svg>File &amp; Tài liệu</button></nav>
@@ -1703,7 +1716,7 @@ function periodCols(){
       const {cards,estimate,done}=columns.get(period),title=label;
       const limit=limits[index];
       const capacity=hours(estimate).replace(/h$/,'')+'/'+hours(limit);
-      return `<section class="col dcol" data-period="${period}" aria-label="${label}"><div class="chs"><div class="ch"><h2 title="${workLabel(index)}">${title}</h2><span class="num stn period-board-load${estimate>limit+1e-8?' over':''}" title="Giờ ước tính / giờ có thể xếp">${capacity}</span></div><div class="period-board-done">Đã xong <b class="num">${hours(done)}/${hours(estimate)}</b></div></div><div class="column-body"><div class="list">${cards.join('')||'<p class="empty">Chưa có việc trong buổi này</p>'}</div><form class="add" data-period="${period}"><input name="t" placeholder="+ Thêm task" aria-label="Thêm task buổi ${label.toLowerCase()}" autocomplete="off"><button class="pri">Thêm</button></form></div></section>`;
+      return `<section class="col dcol${focusPeriod(now())===index?' current-period':''}" data-period="${period}" aria-label="${label}"><div class="chs"><div class="ch"><h2 title="${workLabel(index)}">${title}</h2><span class="num stn period-board-load${estimate>limit+1e-8?' over':''}" title="Giờ ước tính / giờ có thể xếp">${capacity}</span></div><div class="period-board-done">Đã xong <b class="num">${hours(done)}/${hours(estimate)}</b></div></div><div class="column-body"><div class="list">${cards.join('')||'<p class="empty">Chưa có việc trong buổi này</p>'}</div><form class="add" data-period="${period}"><input name="t" placeholder="+ Thêm task" aria-label="Thêm task buổi ${label.toLowerCase()}" autocomplete="off"><button class="pri">Thêm</button></form></div></section>`;
     }).join('');
 }
 let calendarMarkup={grid:null,todo:null};
@@ -3607,6 +3620,9 @@ document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!panel.contains(e.
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close()});
 setInterval(()=>{if(panel.hidden)return;const t=S.tasks.find(t=>t.runFrom),x=document.getElementById('ttElapsed');if(x)x.textContent=t?headerTimerState(t).clock:'0:00:00';const day=iso(new Date()),start=+pd(day),end=+addD(pd(day),1),overlap=(a,b)=>Math.max(0,Math.min(b,end)-Math.max(a,start));const total=allLogs().reduce((a,l)=>a+overlap(l.s,l.e),0)+(t?overlap(t.runFrom,now()):0);document.getElementById('ttToday').textContent=dur2(total)+' / '+fmtH(cap());document.getElementById('ttProgress').style.width=Math.min(100,total/Math.max(1,cap()*36e5)*100)+'%';},1000);
 })();
+</script>
+<script id="period-highlight-v15">
+(()=>{function refreshPeriod(){const p=focusPeriod(now()),id=['am','pm','eve'][p];document.querySelectorAll('#board > .col[data-period]').forEach(c=>c.classList.toggle('current-period',c.dataset.period===id));}refreshPeriod();setInterval(refreshPeriod,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPeriod()});})();
 </script>
 </body>
 </html>
