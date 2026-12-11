@@ -2265,12 +2265,33 @@ $('board').addEventListener('click',e=>{
 });
 $('board').addEventListener('keydown',e=>{const op=e.target.closest('[data-open]');if(op&&(e.key==='Enter'||e.key===' ')){e.preventDefault();op.click()}});
 $('board').addEventListener('submit',e=>{
-  e.preventDefault();const f=e.target,fields=validateNewTask(f.t);if(!fields)return;
-  {const nt={id:uid(),...fields,est:f.e?parseEst(f.e.value)||0:0,urg:1,day:-1,status:'todo',startAt:null,endAt:null,spent:0,runFrom:null,order:now()};
-   if(f.dataset.st||f.dataset.period){const [from,to]=activeDayRange(),today=iso(new Date());nt.date=from&&today<from?from:to&&today>to?to:today;nt.status=f.dataset.st||'todo';if(f.dataset.period)nt.calPeriod=f.dataset.period;if(nt.status==='done'){nt.startAt=nt.endAt=now()}S.tasks.push(nt);syncDays()}else{setDay(nt,+f.dataset.day);S.tasks.push(nt)}}
-  touch();save();render();
+  const f=e.target;if(!f.matches('form.add'))return;
+  e.preventDefault();const input=f.elements.namedItem('t');
+  if(f.dataset.period||f.dataset.st){
+    const date=periodDropDate();
+    if(addTaskFromSlot(input,date,f.dataset.period||null))input.value='';
+    return;
+  }
+  const fields=validateNewTask(input);if(!fields)return;
+  const nt={id:uid(),...fields,est:f.elements.namedItem('e')?parseEst(f.elements.namedItem('e').value)||0:0,urg:1,day:-1,status:'todo',startAt:null,endAt:null,spent:0,runFrom:null,order:now()};
+  if(f.dataset.day!==undefined)setDay(nt,+f.dataset.day);else nt.date=null;
+  S.tasks.push(nt);touch();save();render();
   const nf=document.querySelector(`.add[data-day="${f.dataset.day}"] input`);nf&&nf.focus();
 });
+function addTaskFromSlot(input,date,period){
+  const value=String(input?.value||'').trim();if(!value)return false;
+  const typed=/^\\[?([A-Z][A-Z0-9]*-\\d+[A-Z]*)\\]?(?:\\s*[:–—|]\\s*|\\s+|$)(.*)$/i.exec(value);
+  const key=typed?taskCode(typed[1]):'';
+  const title=typed?(typed[2].trim()||key):value;
+  const existing=S.tasks.filter(t=>key?taskCode(t.key)===key:normalizeTaskSearch(t.title)===normalizeTaskSearch(title));
+  if(existing.length){
+    const sameDate=existing.find(t=>t.date===date);
+    if(sameDate){openEdit(sameDate);return false}
+    schedule(existing[0].title.trim().toLowerCase(),date,period);return false;
+  }
+  addScheduledTask({title,...(key?{key}:{})},date,period,0);
+  return true;
+}
 function periodDropDate(){
   const [from,to]=activeDayRange(),today=iso(new Date());
   return from&&today<from?from:to&&today>to?to:today;
@@ -2474,8 +2495,9 @@ $('cal').addEventListener('click',e=>{
   if(add){const cell=add.closest('.cc'),period=add.closest('.cal-period'),form=document.createElement('form');form.className='cal-quick';
     form.innerHTML='<input name="title" aria-label="Tên task" placeholder="Tên task" required><button>Lưu</button>';
     cell.querySelector('.cal-quick')?.remove();(period?.querySelector('.cal-period-head')||cell.querySelector('.cch')).after(form);form.elements.title.focus();
-    form.onsubmit=ev=>{ev.preventDefault();const fields=validateNewTask(form.elements.title);if(!fields)return;
-      addScheduledTask(fields,add.dataset.calAdd,period?.dataset.calPeriod,0)};
+    form.onsubmit=ev=>{ev.preventDefault();
+      if(addTaskFromSlot(form.elements.title,add.dataset.calAdd,period?.dataset.calPeriod||null)){form.remove();render()}
+    };
     form.onkeydown=ev=>{if(ev.key==='Escape'){form.remove();add.focus()}};return
   }
   const cf=e.target.closest('[data-ctf]');if(cf){S.ctf=cf.dataset.ctf==='1';save();render();return}const cc=e.target.closest('[data-cid]');if(cc){const t=T(cc.dataset.cid);t&&openEdit(t);return}const bl=e.target.closest('.bl[data-id]');if(bl){const t=T(bl.dataset.id);t&&openEdit(t);return}
