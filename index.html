@@ -621,6 +621,15 @@ body.stats-view :is(#vSeg,#searchTask,#stats,#note,#bk){display:none}
 #habitList th:first-child{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;width:clamp(105px,17vw,210px);overflow-wrap:anywhere}
 #habitList th.habit-selected,#habitList td.habit-selected{background:var(--bg)}
 #habitList label{display:grid;width:32px;height:32px;place-items:center;cursor:pointer}
+#habitList .habit-done{color:var(--mute);font-size:12px;padding:4px 8px;white-space:nowrap;border-right:1px solid var(--line)}
+#habitList td.habit-done.full{color:#2e7d32;font-weight:700}
+.journal-habits.habit-weekly #habitList{width:100%}
+@media(max-width:760px){.journal-habits.habit-weekly #habitList th:first-child{width:auto;min-width:64px}.journal-habits.habit-weekly #habitList label{width:28px;height:30px}.journal-habits.habit-weekly #habitList th,.journal-habits.habit-weekly #habitList td{padding:3px 1px}.journal-habits.habit-weekly #habitList .habit-done{padding:3px 4px}}
+.habit-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
+.habit-mode button{padding:4px 10px;font-size:12px}
+.habit-range{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--mute)}
+.habit-range[hidden]{display:none}
+.habit-range button{width:26px;height:26px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}
 #habitList input{width:18px;height:18px;margin:0;accent-color:#7966be}
 #habitForm{display:flex;flex-wrap:wrap;gap:6px}
 #habitName{flex:1 1 125px;padding:7px 9px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:inherit}
@@ -925,6 +934,7 @@ body>header{padding-right:max(3vw,14px)}#headerActions{display:flex;align-items:
         <div class="journal-habit-heading">
           <h3 id="habitHeading">Thói quen</h3>
           <span id="habitProgress" role="status" hidden></span>
+          <div class="habit-tools"><div class="seg habit-mode" role="group" aria-label="Xem thói quen theo"><button type="button" data-habit-view="week">Tuần</button><button type="button" data-habit-view="month">Tháng</button></div><span class="habit-range" id="habitRangeNav"><button type="button" id="habitPrev" aria-label="Tuần trước">‹</button><span id="habitRange" class="num"></span><button type="button" id="habitNext" aria-label="Tuần sau">›</button></span></div>
         </div>
         <p id="habitEmpty">Thêm hoạt động bạn muốn theo dõi mỗi ngày.</p>
         <div class="habit-scroll" id="habitScroll" role="region" aria-label="Bảng thói quen theo ngày" tabindex="0" hidden>
@@ -3305,6 +3315,7 @@ window.addEventListener('pageshow',event=>{
   if(event.persisted){lockJournal();if(S.view==='journal')renderJournalAccess()}
 });
 const journalEntry=day=>journalSession?.data.entries[day]||'';
+let habitWeekShift=0; // weeks away from the selected day's week
 const completedHabits=day=>S.journalHabitChecks?.[day]||[];
 function renderHabitProgress(){
   const total=(S.journalHabits||[]).length,done=completedHabits(journalDay).length;
@@ -3317,11 +3328,19 @@ function renderJournalHabits(){
   const needsMigration=!!S.journalVault&&!S.journalHabitsPublic;
   $('habitForm').hidden=needsMigration;
   $('habitEmpty').textContent=needsMigration?'Nhập PIN một lần để chuyển dữ liệu thói quen cũ. Sau đó có thể dùng mà không cần mở nhật ký.':'Thêm hoạt động bạn muốn theo dõi mỗi ngày.';
-  const month=journalMonth.getMonth(),year=journalMonth.getFullYear();
-  const days=Array.from({length:new Date(year,month+1,0).getDate()},(_,index)=>new Date(year,month,index+1));
+  // Tuần (default): the week of the selected day, moved with ‹ ›; Tháng: the month shown in the journal calendar.
+  const weekly=S.habitView!=='month';
+  let days;
+  if(weekly){const d=pd(journalDay),mon=addD(d,-((d.getDay()+6)%7)+7*habitWeekShift);days=Array.from({length:7},(_,i)=>addD(mon,i))}
+  else{const month=journalMonth.getMonth(),year=journalMonth.getFullYear();days=Array.from({length:new Date(year,month+1,0).getDate()},(_,index)=>new Date(year,month,index+1))}
+  document.querySelectorAll('[data-habit-view]').forEach(b=>{const on=b.dataset.habitView===(weekly?'week':'month');b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
+  $('habitRangeNav').hidden=!weekly;
+  $('habitRange').textContent=days[0].getDate()+'/'+(days[0].getMonth()+1)+' – '+days[6]?.getDate()+'/'+((days[6]?.getMonth()??0)+1);
+  document.querySelector('.journal-habits').classList.toggle('habit-weekly',weekly);
   const header=document.createElement('thead'),row=header.insertRow();
   const column=label=>{const cell=document.createElement('th');cell.scope='col';cell.textContent=label;return cell};
   row.append(column('Hoạt động'));
+  const doneCol=column(weekly?'Tuần':'Tháng');doneCol.className='habit-done';row.append(doneCol);
   for(const date of days){
     const cell=column(String(date.getDate()));
     const weekday=document.createElement('span');weekday.className='habit-weekday';weekday.textContent=['CN','T2','T3','T4','T5','T6','T7'][date.getDay()];cell.prepend(weekday);
@@ -3333,6 +3352,8 @@ function renderJournalHabits(){
   for(const habit of items){
     const row=body.insertRow(),name=document.createElement('th');
     name.scope='row';name.textContent=habit.name;row.append(name);
+    const count=row.insertCell(),hits=days.filter(date=>completedHabits(iso(date)).includes(habit.id)).length;
+    count.className='habit-done num';count.dataset.habitCount=habit.id;count.textContent=hits+'/'+days.length;count.classList.toggle('full',hits===days.length);
     for(const date of days){
       const day=iso(date),cell=row.insertCell();
       const hit=document.createElement('label'),input=document.createElement('input');
@@ -3371,7 +3392,11 @@ $('habitList').addEventListener('change',event=>{
   else delete checks[habitDay];
   save();
   renderHabitProgress();
+  {const cell=input.closest('tr')?.querySelector('[data-habit-count]');if(cell){const boxes=[...input.closest('tr').querySelectorAll('input[type=checkbox]')],hits=boxes.filter(b=>b.checked).length;cell.textContent=hits+'/'+boxes.length;cell.classList.toggle('full',hits===boxes.length)}} // refresh the 3/7 count
 });
+document.querySelector('.habit-mode').addEventListener('click',e=>{const b=e.target.closest('[data-habit-view]');if(!b)return;S.habitView=b.dataset.habitView;habitWeekShift=0;save();renderJournalHabits()});
+$('habitPrev').onclick=()=>{habitWeekShift--;renderJournalHabits()};
+$('habitNext').onclick=()=>{habitWeekShift++;renderJournalHabits()};
 
 function renderJournal(){
   const year=journalMonth.getFullYear(), month=journalMonth.getMonth();
@@ -3393,7 +3418,7 @@ function renderJournal(){
   renderJournalHabits();
 }
 function selectJournalDay(day){
-  if(day!==journalDay)$('journalText').value=journalEntry(day);
+  if(day!==journalDay){$('journalText').value=journalEntry(day);habitWeekShift=0}
   journalDay=day;
   journalMonth=pd(day.slice(0,7)+'-01');
   $('journalStatus').textContent='Tự động lưu khi bạn nhập.';
@@ -3788,9 +3813,9 @@ body.fixv #board.tview>.col.todo{max-height:100%}
 body.fixv .tgrid{max-height:100%}
 .tg-head,.tg-body{display:grid;grid-template-columns:var(--gut) repeat(var(--n,7),minmax(var(--colw,96px),1fr));min-width:max-content}
 .tg-head{position:sticky;top:0;z-index:3;background:var(--card);border-bottom:1px solid var(--line)}
-.tg-head>div{padding:8px 4px 6px;text-align:center;display:grid;gap:2px;justify-items:center}
+.tg-head>div{padding:6px 4px 4px;text-align:center;display:grid;gap:2px;justify-items:center}
 .tg-head small{font-size:11px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
-.tg-head b{font-size:20px;font-weight:500;line-height:32px;width:34px;height:34px;border-radius:50%}
+.tg-head b{font-size:17px;font-weight:500;line-height:28px;width:28px;height:28px;border-radius:50%}
 .tg-head .tg-today small{color:var(--acc)}
 .tg-head .tg-today b{background:var(--acc);color:#fff}
 .tg-head .tg-load{font-size:11px;color:var(--mute)}
@@ -3839,10 +3864,13 @@ body.fixv .tgrid{max-height:100%}
 .tg-menu [data-tg-range][aria-checked="true"]{background:color-mix(in srgb,var(--acc) 12%,transparent);font-weight:600}
 .tg-menu [aria-checked="true"]::before{content:"✓";position:absolute;left:18px;color:var(--acc);font-weight:700}
 .tg-menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
-.tg-day .tg-head b{font-size:26px;width:44px;height:44px;line-height:44px}
+.tg-day,.tg-4d{--colw:0px!important}
+.tg-day .tg-head>div:not(.tg-corner):not(.tg-filter){display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:6px 10px}
+.tg-day .tg-head b{font-size:15px;width:28px;height:28px;line-height:28px}
+.tg-day .tg-head .tg-load::before{content:"· "}
 @media(max-width:760px){
   #tgRangeBtn{order:2;min-height:34px;padding:0 6px 0 9px;font-size:12px;flex:none}
-  body>header .wnav{flex:1 1 0!important}
+  body>header .wnav{flex:1 1 0!important;min-width:110px!important}
   body>header #wLbl{flex:0 1 auto;min-width:30px}
   #vSeg button{width:32px!important;min-width:32px!important}
   @media(max-width:400px){#tgRangeBtn svg{display:none}#tgRangeBtn{padding:0 7px}#vSeg button{width:30px!important;min-width:30px!important}body>header .wnav .nav{min-width:26px}}
@@ -3997,6 +4025,8 @@ body.fixv .tgrid{max-height:100%}
 <style id="mobile-v23">
 /* Weekly timesheet table (min-width 760px) needs its own horizontal scroller instead of widening the page. */
 .tsheet .scroll{overflow-x:auto;max-width:100%}
+/* Total column stays visible on the right while the week scrolls sideways. */
+.tsheet .ts .tt{position:sticky;right:0;z-index:1;background:var(--panel);box-shadow:-6px 0 8px -6px rgb(0 0 0/.18)}
 .m-only,#focusBar,.msheet{display:none!important}
 body.auth-sync header,body.auth-sync .wrap,body.auth-sync .work-nav{pointer-events:none}
 body.auth-sync::after{content:"Đang đồng bộ…";position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);font:600 12px/1 system-ui;padding:7px 12px;border-radius:99px;opacity:.85}
