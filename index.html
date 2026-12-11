@@ -3896,9 +3896,9 @@ body.fixv .tgrid{max-height:100%}
     const fixed=[],auto=[];
     for(const t of tasks){
       if(t.calendarMeeting&&t.meetingStart){const s=minOfDay(t.meetingStart);fixed.push({t,s,e:Math.max(s+SNAP,t.meetingEnd?minOfDay(t.meetingEnd)||END:s+mins(taskEstimate(t))),meet:true});continue}
-      // Each subtask is its own block; the parent keeps a block only for its own (non-subtask) estimate.
+      // A task with subtasks shows only its subtasks as blocks; the parent itself gets no block.
       const subs=(t.chk||[]).map((sub,index)=>({t,sub,index,dur:mins(estimates.get(sub)),done:!!sub.d||t.status==='done'})).filter(x=>S.tgDone!==false||!x.done);
-      const own=estimates.get(t)||0,units=(own>0||!(t.chk||[]).length)?[{t,dur:mins(own),done:t.status==='done'}]:[];
+      const units=(t.chk||[]).length?[]:[{t,dur:mins(estimates.get(t)||0),done:t.status==='done'}];
       if(Number.isFinite(t.calTime)){let s=t.calTime;for(const u of [...units,...subs.filter(x=>!Number.isFinite(x.sub.calTime))]){fixed.push({...u,s,e:s+u.dur,pin:s===t.calTime,pinTask:true});s+=u.dur}}
       else units.forEach(u=>auto.push({...u,p:periodIndex(t)}));
       for(const u of subs){if(Number.isFinite(u.sub.calTime))fixed.push({...u,s:u.sub.calTime,e:u.sub.calTime+u.dur,pin:true});else if(!Number.isFinite(t.calTime))auto.push({...u,p:periodIndex(u.sub)})}
@@ -3942,7 +3942,7 @@ body.fixv .tgrid{max-height:100%}
       const evs=lay[i].map(x=>{const t=x.t,sub=x.sub,h=Math.max(18,y(Math.min(x.e,last))-y(x.s)-2),w=100/x.lanes;
         const name=sub?sub.t:t.title,parent=`${t.key?esc(t.key)+' · ':''}${esc(t.title)}`,running=t.runFrom&&(sub?t.cur===x.index:t.cur==null);
         const unpin=x.pin?`<button type="button" class="tg-pin" data-tg-unpin="${esc(t.id)}${sub&&!x.pinTask?':'+x.index:''}" title="Bỏ ghim giờ (tự xếp lại theo buổi)" aria-label="Bỏ ghim giờ">📌</button>`:'';
-        return `<div class="tg-ev${x.meet?' tg-meet':''}${sub?' tg-sub':''}${x.done?' done':''}${running?' run':''}${x.over?' over':''}${h>44?' tall':''}" data-tg="${esc(t.id)}"${sub?` data-tg-sub="${x.index}"`:''} draggable="${x.meet?'false':'true'}" role="button" tabindex="0" title="${esc(name)}${sub?' — '+esc(t.title):''} · ${fmt(x.s)}–${fmt(x.e)}${x.over?' · vượt giờ làm của buổi':''}" style="--c:${tagColor(t)};top:${y(x.s)+1}px;height:${h}px;left:calc(${x.lane*w}% + 2px);width:calc(${w}% - 4px)">${x.meet?'':`<small class="tg-parent">${sub?parent:esc(t.key||'Task')}</small>`}<b>${esc(name)}</b>${h>44||x.meet&&h>30?`<small class="num">${fmt(x.s)} – ${fmt(x.e)}</small>`:''}${unpin}</div>`}).join('');
+        return `<div class="tg-ev${x.meet?' tg-meet':''}${sub?' tg-sub':''}${x.done?' done':''}${running?' run':''}${x.over?' over':''}${h>44?' tall':''}" data-tg="${esc(t.id)}" data-tg-i="${S.tasks.indexOf(t)}"${sub?` data-tg-sub="${x.index}"`:''} draggable="${x.meet?'false':'true'}" role="button" tabindex="0" title="${esc(name)}${sub?' — '+esc(t.title):''} · ${fmt(x.s)}–${fmt(x.e)}${x.over?' · vượt giờ làm của buổi':''}" style="--c:${tagColor(t)};top:${y(x.s)+1}px;height:${h}px;left:calc(${x.lane*w}% + 2px);width:calc(${w}% - 4px)">${x.meet?'':`<small class="tg-parent">${sub?parent:esc(t.key||'Task')}</small>`}<b>${esc(name)}</b>${h>44||x.meet&&h>30?`<small class="num">${fmt(x.s)} – ${fmt(x.e)}</small>`:''}${unpin}</div>`}).join('');
       const nowLine=k===today?`<div class="tg-now" style="top:${y(minOfDay(Date.now()))}px"></div>`:'';
       return `<div class="tg-col${d.getDay()%6===0?' tg-we':''}" data-date="${k}" style="height:${height}px">${work}${evs}${nowLine}</div>`}).join('');
     const keys=new Set(days.map(iso)),inRange=S.tasks.filter(t=>keys.has(t.date)),hidden=inRange.length-inRange.filter(pass).length;
@@ -3989,19 +3989,21 @@ body.fixv .tgrid{max-height:100%}
   const inGrid=e=>e.target.closest&&e.target.closest('.tgrid');
   board.addEventListener('click',e=>{if(!inGrid(e))return;e.stopPropagation();
     if(e.target.closest('[data-tg-clear]')){S.wsOn=null;S.flt='all';S.ftag='';save();render();return}
-    const un=e.target.closest('[data-tg-unpin]');if(un){const [id,si]=un.dataset.tgUnpin.split(':'),t=T(id);if(t){if(si!==undefined){const sub=t.chk?.[+si];if(sub)delete sub.calTime}else delete t.calTime;touch();save();render()}return}
+    const un=e.target.closest('[data-tg-unpin]');if(un){const [id,si]=un.dataset.tgUnpin.split(':'),t=tgTask(un,id);if(t){if(si!==undefined){const sub=t.chk?.[+si];if(sub)delete sub.calTime}else delete t.calTime;touch();save();render()}return}
     const ev=e.target.closest('[data-tg]');if(ev){const t=T(ev.dataset.tg);if(t)openPeek(t)}},true);
   board.addEventListener('keydown',e=>{const ev=inGrid(e)&&e.target.closest('[data-tg]');if(ev&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();const t=T(ev.dataset.tg);if(t)openPeek(t)}},true);
   // A Todo row dragged onto the grid: schedule it on that day (same estimate dialog as the week view), then pin the time.
   let pend=null;
+  // Resolve the exact record behind a block (by position), so copies that share an id each move on their own.
+  const tgTask=(el,id)=>{const t=S.tasks[+el.closest('[data-tg-i]')?.dataset.tgI];return t&&t.id===id?t:T(id)};
   board.addEventListener('dragstart',e=>{if(S.view!=='time')return;const row=e.target.closest?.('.col.todo .row[data-key]');if(row)drag={key:row.dataset.key,dy:12,h:hh()}},true);
   $('sf').addEventListener('submit',()=>{if(!pend||Date.now()-pend.at>5*60e3){pend=null;return}const p=pend;pend=null;
     const t=S.tasks.find(x=>x.title.trim().toLowerCase()===p.key&&x.date===p.date&&x.status!=='done');if(t){t.calTime=p.m;t.calPeriod=p.period;touch();save();render()}});
   const periodAt=m=>{const p=workHours().findIndex(([a,b])=>m>=clockMinutes(a)&&m<clockMinutes(b));return calendarPeriods[p<0?(m<clockMinutes(workHours()[0][0])?0:2):p][0]};
-  board.addEventListener('dragstart',e=>{const ev=inGrid(e)&&e.target.closest('[data-tg]');if(!ev)return;e.stopPropagation();const r=ev.getBoundingClientRect();drag={id:ev.dataset.tg,sub:ev.dataset.tgSub,dy:e.clientY-r.top,h:r.height};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',ev.dataset.tg);setTimeout(()=>ev.classList.add('dragging'))},true);
+  board.addEventListener('dragstart',e=>{const ev=inGrid(e)&&e.target.closest('[data-tg]');if(!ev)return;e.stopPropagation();const r=ev.getBoundingClientRect();drag={id:ev.dataset.tg,i:+ev.dataset.tgI,sub:ev.dataset.tgSub,dy:e.clientY-r.top,h:r.height};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',ev.dataset.tg);setTimeout(()=>ev.classList.add('dragging'))},true);
   const slotAt=e=>{const col=e.target.closest('.tg-col');if(!col)return null;const g=col.closest('.tgrid'),H=hh(),r=col.getBoundingClientRect();let m=+g.dataset.first+(e.clientY-drag.dy-r.top)/H*60;m=Math.max(0,Math.min(24*60-SNAP,Math.round(m/SNAP)*SNAP));return{col,m,y:(m-+g.dataset.first)/60*H}};
   board.addEventListener('dragover',e=>{if(!drag||!inGrid(e))return;e.stopPropagation();const s=slotAt(e);if(!s)return;e.preventDefault();let gh=board.querySelector('.tg-ghost');if(!gh){gh=document.createElement('div');gh.className='tg-ghost'}if(gh.parentElement!==s.col)s.col.append(gh);gh.style.top=s.y+'px';gh.style.height=drag.h+'px';gh.textContent=fmt(s.m)},true);
-  board.addEventListener('drop',e=>{if(!drag||!inGrid(e))return;e.stopPropagation();e.preventDefault();const s=slotAt(e),key=drag.key,subIndex=drag.sub,t=key?null:T(drag.id);drag=null;board.querySelector('.tg-ghost')?.remove();
+  board.addEventListener('drop',e=>{if(!drag||!inGrid(e))return;e.stopPropagation();e.preventDefault();const s=slotAt(e),key=drag.key,subIndex=drag.sub,t=key?null:(S.tasks[drag.i]?.id===drag.id?S.tasks[drag.i]:T(drag.id));drag=null;board.querySelector('.tg-ghost')?.remove();
     if(key){if(!s)return;const date=s.col.dataset.date,period=periodAt(s.m);dragKey=null;
       const existing=S.tasks.find(x=>x.title.trim().toLowerCase()===key&&x.date===date&&x.status!=='done');
       if(existing){existing.calTime=s.m;existing.calPeriod=period;touch();save();render()}else{pend={key,date,m:s.m,period,at:Date.now()};schedule(key,date,period)}
