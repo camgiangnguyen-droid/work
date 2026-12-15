@@ -4011,11 +4011,11 @@ body.fixv .tgrid{max-height:100%}
   quick.querySelector('[data-cancel]').onclick=()=>quick.close();
   qf.onsubmit=e=>{e.preventDefault();const fields=validateNewTask(qf.elements.title);if(!fields)return;const date=qf.elements.date.value,m=clockMinutes(qf.elements.start.value),est=+qf.elements.mins.value/60;const ws=wsList().find(w=>w.id===S.wsOn),tag=S.ftag||(ws?.tags||[]).find(x=>x!=='_none');const t={id:uid(),...fields,date,calTime:m,calPeriod:periodAt(m),est,urg:1,status:'todo',spent:0,order:now(),tags:tag?[tag]:[]};S.tasks.push(t);touch();save();quick.close();render()};
   const inGrid=e=>e.target.closest&&e.target.closest('.tgrid');
-  board.addEventListener('click',e=>{if(!inGrid(e))return;e.stopPropagation();
+  board.addEventListener('click',e=>{if(!inGrid(e))return;e.stopPropagation();if(e.target.closest('.tg-resize'))return;
     if(e.target.closest('[data-tg-clear]')){S.wsOn=null;S.flt='all';S.ftag='';save();render();return}
     const un=e.target.closest('[data-tg-unpin]');if(un){const [id,si]=un.dataset.tgUnpin.split(':'),t=tgTask(un,id);if(t){if(si!==undefined){const sub=t.chk?.[+si];if(sub)delete sub.calTime}else delete t.calTime;touch();save();render()}return}
     const ev=e.target.closest('[data-tg]');if(ev){const t=T(ev.dataset.tg);if(t)openPeek(t);return}const add=e.target.closest('[data-tg-quick]'),col=add?.closest('.tg-col');if(col&&!drag){const g=col.closest('.tgrid'),m=Math.max(0,Math.min(1425,Math.floor((+g.dataset.first+(e.clientY-col.getBoundingClientRect().top)/hh()*60)/SNAP)*SNAP));openQuick(col.dataset.date,+add.dataset.tgQuick)}},true);
-  board.addEventListener('keydown',e=>{const ev=inGrid(e)&&e.target.closest('[data-tg]');if(ev&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();const t=T(ev.dataset.tg);if(t)openPeek(t)}},true);
+  board.addEventListener('keydown',e=>{if(e.target.closest?.('.tg-resize'))return;const ev=inGrid(e)&&e.target.closest('[data-tg]');if(ev&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();const t=T(ev.dataset.tg);if(t)openPeek(t)}},true);
   // A Todo row dragged onto the grid: schedule it on that day (same estimate dialog as the week view), then pin the time.
   let pend=null;
   // Resolve the exact record behind a block (by position), so copies that share an id each move on their own.
