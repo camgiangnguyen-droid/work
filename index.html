@@ -4067,7 +4067,7 @@ body.fixv .tgrid{max-height:100%}
     if(e.target.closest('[data-tg-blocks]')){drawBlocks();blockDlg.showModal();return}if(e.target.closest('[data-tg-tags]')){drawTagDialog();tagDlg.showModal();return}if(e.target.closest('[data-tg-clear]')){S.wsOn=null;S.flt='all';S.ftag='';save();render();return}
     const un=e.target.closest('[data-tg-unpin]');if(un){const [id,si]=un.dataset.tgUnpin.split(':'),t=tgTask(un,id);if(t){if(si!==undefined){const sub=t.chk?.[+si];if(sub)delete sub.calTime}else delete t.calTime;touch();save();render()}return}
     const ev=e.target.closest('[data-tg]');if(ev){const t=T(ev.dataset.tg);if(t)openPeek(t,ev.dataset.tgDate||null);return}const add=e.target.closest('[data-tg-quick]'),col=add?.closest('.tg-col');if(col&&!drag){const g=col.closest('.tgrid'),m=Math.max(0,Math.min(1425,Math.floor((+g.dataset.first+(e.clientY-col.getBoundingClientRect().top)/hh()*60)/SNAP)*SNAP));openQuick(col.dataset.date,+add.dataset.tgQuick)}},true);
-  board.addEventListener('keydown',e=>{if(e.target.closest?.('.tg-resize'))return;const ev=inGrid(e)&&e.target.closest('[data-tg]');if(ev&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();const t=T(ev.dataset.tg);if(t)openPeek(t)}},true);
+  board.addEventListener('keydown',e=>{if(e.target.closest?.('.tg-resize'))return;const ev=inGrid(e)&&e.target.closest('[data-tg]');if(ev&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();const t=T(ev.dataset.tg);if(t)openPeek(t,ev.dataset.tgDate||null)}},true);
   // A Todo row dragged onto the grid: schedule it on that day (same estimate dialog as the week view), then pin the time.
   let pend=null;
   // Resolve the exact record behind a block (by position), so copies that share an id each move on their own.
