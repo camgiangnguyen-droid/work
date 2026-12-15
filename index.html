@@ -3848,6 +3848,13 @@ body.fixv .tgrid{max-height:100%}
 .tg-ev.run{box-shadow:0 0 0 2px var(--acc)}
 .tg-ev.over{border-style:dashed}
 .tg-ev.dragging{opacity:.4}
+ .tg-ev{touch-action:pan-x}
+ .tg-ev.resizing{z-index:10;box-shadow:0 0 0 2px var(--acc),0 4px 14px rgb(0 0 0/.16)}
+ .tg-resize{position:absolute;left:0;right:0;bottom:0;height:12px;display:flex;align-items:flex-end;justify-content:center;cursor:ns-resize;touch-action:none;z-index:4}
+ .tg-resize::after{content:"";display:block;width:30px;height:3px;margin-bottom:3px;border-radius:99px;background:currentColor;opacity:.35}
+ .tg-resize:hover::after,.tg-ev.resizing .tg-resize::after{opacity:.9}
+ @media(hover:none){.tg-resize::after{opacity:.5}}
+
 .tg-pin{position:absolute;top:2px;right:2px;border:0;background:none;padding:2px;min-height:0;min-width:0;font-size:11px;line-height:1;cursor:pointer;opacity:.75}
 .tg-now{position:absolute;left:-1px;right:0;height:2px;background:#e3412f;z-index:4;pointer-events:none}
 .tg-now::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:#e3412f}
@@ -3892,7 +3899,7 @@ body.fixv .tgrid{max-height:100%}
 <script id="timegrid-v23-script">
 (()=>{
   const START=6*60,END=24*60,SNAP=15;
-  let scroll=null,drag=null,lastKey=null;
+  let scroll=null,drag=null,resizeState=null,lastKey=null;
   $('vSeg').addEventListener('click',e=>{if(e.target.closest('[data-v="time"]')&&S.view!=='time')lastKey=null},true);
   const tagColor=t=>((S.tags||[]).find(x=>x.id===(t.tags||[])[0])||{}).color||keyCol(t)||'#6b7280';
   const minOfDay=ms=>{const d=new Date(ms);return d.getHours()*60+d.getMinutes()};
@@ -3904,12 +3911,13 @@ body.fixv .tgrid{max-height:100%}
     const {periods,estimates}=calendarPlan(all); // same Sáng/Chiều/Tối split as the "Theo buổi" view (by capacity)
     const periodIndex=item=>{const i=calendarPeriods.findIndex(([id])=>id===periods.get(item));return i<0?0:i};
     const mins=h=>Math.max(SNAP,Math.round((h||.5)*60));
+     const duration=(item,estimate)=>Number.isFinite(item?.calDuration)?Math.max(SNAP,Math.min(1440,item.calDuration)):mins(estimate);
     const fixed=[],auto=[];
     for(const t of tasks){
       if(t.calendarMeeting&&t.meetingStart){const s=minOfDay(t.meetingStart);fixed.push({t,s,e:Math.max(s+SNAP,t.meetingEnd?minOfDay(t.meetingEnd)||END:s+mins(taskEstimate(t))),meet:true});continue}
       // A task with subtasks shows only its subtasks as blocks; the parent itself gets no block.
-      const subs=(t.chk||[]).map((sub,index)=>({t,sub,index,dur:mins(estimates.get(sub)),done:!!sub.d||t.status==='done'})).filter(x=>S.tgDone!==false||!x.done);
-      const units=(t.chk||[]).length?[]:[{t,dur:mins(estimates.get(t)||0),done:t.status==='done'}];
+      const subs=(t.chk||[]).map((sub,index)=>({t,sub,index,dur:duration(sub,estimates.get(sub)),done:!!sub.d||t.status==='done'})).filter(x=>S.tgDone!==false||!x.done);
+      const units=(t.chk||[]).length?[]:[{t,dur:duration(t,estimates.get(t)||0),done:t.status==='done'}];
       if(Number.isFinite(t.calTime)){let s=t.calTime;for(const u of [...units,...subs.filter(x=>!Number.isFinite(x.sub.calTime))]){fixed.push({...u,s,e:s+u.dur,pin:s===t.calTime,pinTask:true});s+=u.dur}}
       else units.forEach(u=>auto.push({...u,p:periodIndex(t)}));
       for(const u of subs){if(Number.isFinite(u.sub.calTime))fixed.push({...u,s:u.sub.calTime,e:u.sub.calTime+u.dur,pin:true});else if(!Number.isFinite(t.calTime))auto.push({...u,p:periodIndex(u.sub)})}
@@ -3953,7 +3961,7 @@ body.fixv .tgrid{max-height:100%}
       const evs=lay[i].map(x=>{const t=x.t,sub=x.sub,h=Math.max(34,y(Math.min(x.e,last))-y(x.s)-2),w=100/x.lanes;
         const name=sub?sub.t:t.title,parent=`${t.key?esc(t.key)+' · ':''}${esc(t.title)}`,running=t.runFrom&&(sub?t.cur===x.index:t.cur==null);
         const unpin=x.pin?`<button type="button" class="tg-pin" data-tg-unpin="${esc(t.id)}${sub&&!x.pinTask?':'+x.index:''}" title="Bỏ ghim giờ (tự xếp lại theo buổi)" aria-label="Bỏ ghim giờ">📌</button>`:'';
-        return `<div class="tg-ev${x.meet?' tg-meet':''}${sub?' tg-sub':''}${x.done?' done':''}${running?' run':''}${x.over?' over':''}${h>44?' tall':''}" data-tg="${esc(t.id)}" data-tg-i="${S.tasks.indexOf(t)}"${sub?` data-tg-sub="${x.index}"`:''} draggable="${x.meet?'false':'true'}" role="button" tabindex="0" title="${esc(name)}${sub?' — '+esc(t.title):''} · ${fmt(x.s)}–${fmt(x.e)}${x.over?' · vượt giờ làm của buổi':''}" style="--c:${tagColor(t)};top:${y(x.s)+1}px;height:${h}px;left:calc(${x.lane*w}% + 2px);width:calc(${w}% - 4px)"><b>${esc(name)}</b><small class="num">${fmt(x.s)} – ${fmt(x.e)}</small>${h>68&&!x.meet?`<small class="tg-parent">${sub?parent:esc(t.key||'Task')}</small>`:''}${unpin}</div>`}).join('');
+        return `<div class="tg-ev${x.meet?' tg-meet':''}${sub?' tg-sub':''}${x.done?' done':''}${running?' run':''}${x.over?' over':''}${h>44?' tall':''}" data-tg="${esc(t.id)}" data-tg-i="${S.tasks.indexOf(t)}" data-tg-start="${x.s}" data-tg-end="${x.e}"${sub?` data-tg-sub="${x.index}"`:''} draggable="${x.meet?'false':'true'}" role="button" tabindex="0" title="${esc(name)}${sub?' — '+esc(t.title):''} · ${fmt(x.s)}–${fmt(x.e)}${x.over?' · vượt giờ làm của buổi':''}" style="--c:${tagColor(t)};top:${y(x.s)+1}px;height:${h}px;left:calc(${x.lane*w}% + 2px);width:calc(${w}% - 4px)"><b>${esc(name)}</b><small class="num">${fmt(x.s)} – ${fmt(x.e)}</small>${h>68&&!x.meet?`<small class="tg-parent">${sub?parent:esc(t.key||'Task')}</small>`:''}${unpin}${!x.meet?'<span class="tg-resize" role="separator" aria-orientation="horizontal" tabindex="0" title="Kéo để thay đổi thời lượng"></span>':''}</div>`}).join('');
       const nowLine=k===today?`<div class="tg-now" style="top:${y(minOfDay(Date.now()))}px"></div>`:'';
       return `<div class="tg-col${d.getDay()%6===0?' tg-we':''}" data-date="${k}" style="height:${height}px">${work}${Array.from({length:Math.ceil((last-first)/30)},(_,j)=>first+j*30).filter(m=>m<1440&&!lay[i].some(e=>e.s<m+30&&e.e>m)).map(m=>`<button type="button" class="tg-quick-btn" data-tg-quick="${m}" style="top:${y(m)+3}px;height:${H/2-6}px" aria-label="Thêm task lúc ${fmt(m)}">+ Thêm task</button>`).join('')}${evs}${nowLine}</div>`}).join('');
     const keys=new Set(days.map(iso)),inRange=S.tasks.filter(t=>keys.has(t.date)),hidden=inRange.length-inRange.filter(pass).length;
@@ -4017,7 +4025,38 @@ body.fixv .tgrid{max-height:100%}
     const t=S.tasks.find(x=>x.title.trim().toLowerCase()===p.key&&x.date===p.date&&x.status!=='done');if(t){t.calTime=p.m;t.calPeriod=p.period;touch();save();render()}});
   const periodAt=m=>{const p=workHours().findIndex(([a,b])=>m>=clockMinutes(a)&&m<clockMinutes(b));return calendarPeriods[p<0?(m<clockMinutes(workHours()[0][0])?0:2):p][0]};
   board.addEventListener('dragstart',e=>{const ev=inGrid(e)&&e.target.closest('[data-tg]');if(!ev)return;e.stopPropagation();const r=ev.getBoundingClientRect();drag={id:ev.dataset.tg,i:+ev.dataset.tgI,sub:ev.dataset.tgSub,dy:e.clientY-r.top,h:r.height};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',ev.dataset.tg);setTimeout(()=>ev.classList.add('dragging'))},true);
-  const slotAt=e=>{const col=e.target.closest('.tg-col');if(!col)return null;const g=col.closest('.tgrid'),H=hh(),r=col.getBoundingClientRect();let m=+g.dataset.first+(e.clientY-drag.dy-r.top)/H*60;m=Math.max(0,Math.min(24*60-SNAP,Math.round(m/SNAP)*SNAP));return{col,m,y:(m-+g.dataset.first)/60*H}};
+  // Resize a scheduled task/subtask by dragging its lower edge; keep duration independent from the estimate.
+   const resizeStart=e=>{
+     const grip=e.target.closest?.('.tg-resize');if(!grip||S.view!=='time'||(e.pointerType==='mouse'&&e.button!==0))return;
+     const ev=grip.closest('.tg-ev');if(!ev||ev.classList.contains('tg-meet'))return;
+     const start=+ev.dataset.tgStart,end=+ev.dataset.tgEnd;if(!Number.isFinite(start)||!Number.isFinite(end))return;
+     e.preventDefault();e.stopPropagation();
+     resizeState={grip,el:ev,id:ev.dataset.tg,i:+ev.dataset.tgI,sub:ev.dataset.tgSub,start,end,initialEnd:end,startY:e.clientY};
+     ev.classList.add('resizing');try{grip.setPointerCapture(e.pointerId)}catch{}
+   };
+   const resizeMove=e=>{
+     const r=resizeState;if(!r)return;e.preventDefault();e.stopPropagation();
+     const delta=Math.round(((e.clientY-r.startY)/hh()*60)/SNAP)*SNAP;
+     r.end=Math.max(r.start+SNAP,Math.min(1440,r.initialEnd+delta));
+     r.el.style.height=Math.max(34,(r.end-r.start)/60*hh()-2)+'px';
+     const time=r.el.querySelector('small.num');if(time)time.textContent=fmt(r.start)+' – '+fmt(r.end);
+     r.el.title=(r.el.querySelector('b')?.textContent||'Task')+' · '+fmt(r.start)+'–'+fmt(r.end)+' · '+fmt(r.end-r.start);
+   };
+   const resizeEnd=(e,cancel=false)=>{
+     const r=resizeState;if(!r)return;e?.preventDefault?.();e?.stopPropagation?.();resizeState=null;
+     r.el.classList.remove('resizing');
+     if(cancel){render();return}
+     if(r.end===r.initialEnd)return;
+     const t=S.tasks[r.i]?.id===r.id?S.tasks[r.i]:T(r.id);if(!t)return render();
+     if(r.sub!==undefined){const sub=t.chk?.[+r.sub];if(!sub)return render();sub.calTime=r.start;sub.calDuration=r.end-r.start;sub.calPeriod=periodAt(r.start)}
+     else{t.calTime=r.start;t.calDuration=r.end-r.start;t.calPeriod=periodAt(r.start)}
+     touch();save();render();
+   };
+   board.addEventListener('pointerdown',resizeStart,true);
+   board.addEventListener('pointermove',resizeMove,true);
+   board.addEventListener('pointerup',e=>resizeEnd(e,false),true);
+   board.addEventListener('pointercancel',e=>resizeEnd(e,true),true);
+   const slotAt=e=>{const col=e.target.closest('.tg-col');if(!col)return null;const g=col.closest('.tgrid'),H=hh(),r=col.getBoundingClientRect();let m=+g.dataset.first+(e.clientY-drag.dy-r.top)/H*60;m=Math.max(0,Math.min(24*60-SNAP,Math.round(m/SNAP)*SNAP));return{col,m,y:(m-+g.dataset.first)/60*H}};
   board.addEventListener('dragover',e=>{if(!drag||!inGrid(e))return;e.stopPropagation();const s=slotAt(e);if(!s)return;e.preventDefault();let gh=board.querySelector('.tg-ghost');if(!gh){gh=document.createElement('div');gh.className='tg-ghost'}if(gh.parentElement!==s.col)s.col.append(gh);gh.style.top=s.y+'px';gh.style.height=drag.h+'px';gh.textContent=fmt(s.m)},true);
   board.addEventListener('drop',e=>{if(!drag||!inGrid(e))return;e.stopPropagation();e.preventDefault();const s=slotAt(e),key=drag.key,subIndex=drag.sub,t=key?null:(S.tasks[drag.i]?.id===drag.id?S.tasks[drag.i]:T(drag.id));drag=null;board.querySelector('.tg-ghost')?.remove();
     if(key){if(!s)return;const date=s.col.dataset.date,period=periodAt(s.m);dragKey=null;
