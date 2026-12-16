@@ -3983,7 +3983,7 @@ window.__app={get:()=>S,set:d=>{if(!d||!Array.isArray(d.tasks))return;S=d;S.pomo
 <script type="module">
 // Tài khoản và lưu dữ liệu theo tuần trên Firebase; giữ cấu trúc đồng bộ của trang hiện tại.
 const FIREBASE_CONFIG={apiKey:'AIzaSyDgbkLCZsH7VfGohlvPcMg7htmjU7IkbdY',authDomain:'giang-8afff.firebaseapp.com',projectId:'giang-8afff',storageBucket:'giang-8afff.firebasestorage.app',messagingSenderId:'562718248765',appId:'1:562718248765:web:142e7923117bd359c6bf54'};
-if(false){
+{
   const $=id=>document.getElementById(id),gate=$('gate'),msg=text=>$('gMsg').textContent=text,p2=n=>String(n).padStart(2,'0');
   const weekOf=value=>{const d=typeof value==='string'?new Date(+value.slice(0,4),+value.slice(5,7)-1,+value.slice(8,10)):new Date(value);if(isNaN(d))return null;d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
   const split=state=>{const main=Object.assign({},state,{tasks:[],toms:[],log:[]}),weeks={};const week=key=>weeks[key]=weeks[key]||{tasks:[],toms:[],log:[]};
@@ -3996,13 +3996,21 @@ if(false){
     const version='10.12.2',base='https://www.gstatic.com/firebasejs/'+version+'/';
     const [{initializeApp},{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut},{getFirestore,doc,collection,onSnapshot,writeBatch}]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
     const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),db=getFirestore(app),clientId=Math.random().toString(36).slice(2);let uid=null,listeners=[],timer=null,last={},main=null,weeks={},ready=false;
-    // Auto sign-in: Firebase keeps the session; if this browser last loaded this same account, show its cached board
-    // right away (read-only until the cloud copy arrives) instead of the full-screen login/loading gate.
+    // Chỉ tự khôi phục phiên đã được xác nhận trên chính trình duyệt này.
+    // Trình duyệt mới hoặc chưa có dấu vết tài khoản phải đăng nhập chủ động trước khi đọc dữ liệu cloud.
     const HINT='work-auth-hint-v1',hinted=(()=>{try{return localStorage.getItem(HINT)}catch{return null}})();
     let warm=!!hinted&&window.__app.get()?.owner===hinted;
+    let explicitLogin=false;
     const syncDone=()=>document.body.classList.remove('auth-sync');
-    if(warm)document.body.classList.add('auth-sync');else{gate.hidden=false;msg('Đang kiểm tra đăng nhập…')}
-    $('gIn').onclick=async()=>{msg('');try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(error){msg('Không đăng nhập được: '+(error.code||error.message))}};
+    gate.hidden=false;
+    if(warm)document.body.classList.add('auth-sync');else msg('Đăng nhập để mở dữ liệu riêng của bạn.');
+    $('gIn').onclick=async()=>{
+      msg('');explicitLogin=true;
+      const provider=new GoogleAuthProvider();
+      provider.setCustomParameters({prompt:'select_account'});
+      try{await signInWithPopup(auth,provider)}
+      catch(error){explicitLogin=false;msg('Không đăng nhập được: '+(error.code||error.message))}
+    };
     const mainRef=()=>doc(db,'boards',uid),weekRef=key=>doc(db,'boards',uid,'weeks',key);
     const flush=async state=>{if(!uid||!ready)return;const{main:root,weeks:parts}=split(state),batch=writeBatch(db),at=Date.now();let count=0;const keys=new Set([...Object.keys(parts),...Object.keys(last).filter(key=>key!=='main')]);
       const rootJson=JSON.stringify(Object.assign(root,{v:2}));if(rootJson!==last.main){batch.set(mainRef(),{json:rootJson,at,clientId,v:2});last.main=rootJson;count++}
@@ -4010,9 +4018,16 @@ if(false){
     window.__cloudSave=state=>{clearTimeout(timer);timer=setTimeout(()=>flush(state),800)};
     onAuthStateChanged(auth,user=>{
       listeners.forEach(unsubscribe=>unsubscribe());listeners=[];ready=false;last={};main=null;weeks={};
-      if(!user){uid=null;warm=false;syncDone();try{localStorage.removeItem(HINT)}catch{}gate.hidden=false;msg('');$('acct').hidden=true;return}
+      if(!user){uid=null;warm=false;syncDone();gate.hidden=false;try{localStorage.removeItem(HINT)}catch{}$('acct').hidden=true;return}
+      const trustedReturningSession=warm&&user.uid===hinted;
+      if(!trustedReturningSession&&!explicitLogin){
+        uid=null;warm=false;syncDone();gate.hidden=false;msg('Vui lòng đăng nhập bằng tài khoản Google của bạn.');
+        signOut(auth).catch(error=>console.warn('Không thể kết thúc phiên đăng nhập chưa xác nhận:',error));
+        return;
+      }
+      explicitLogin=false;
       if(warm&&user.uid!==hinted){warm=false;syncDone();gate.hidden=false}
-      uid=user.uid;msg('Đang tải dữ liệu…');let gotMain=false,gotWeeks=false,exists=false;
+      uid=user.uid;msg('Đang tải dữ liệu riêng của bạn…');let gotMain=false,gotWeeks=false,exists=false;
       const finish=()=>{if(ready||!gotMain||!gotWeeks)return;ready=true;const remote=exists?(main&&main.v===2?build(main,weeks):main):window.__app.blank();remote.owner=uid;window.__app.set(remote);flush(window.__app.get());gate.hidden=true;syncDone();try{localStorage.setItem(HINT,uid)}catch{}showAccount(user)};
       const apply=()=>{if(ready){const state=build(main||{},weeks);state.owner=uid;window.__app.set(state)}};
       listeners.push(onSnapshot(mainRef(),snapshot=>{const value=snapshot.data();if(value){const json=value.json;if(!gotMain||value.clientId!==clientId){main=JSON.parse(json);if(value.v===2)last.main=json;exists=true;if(gotMain)apply()}}gotMain=true;finish()},error=>{msg('Lỗi tải dữ liệu: '+(error.code||error.message));gate.hidden=false}));
@@ -4125,7 +4140,7 @@ try{
 window.__calendarSyncTasks=state=>{if(!gcToken||!state?.calendarSync?.calendarId)return;clearTimeout(gcDebounce);gcDebounce=setTimeout(()=>gcSyncTasks(state,state.calendarSync.calendarId).then(()=>gcPersist(state)).catch(error=>gcSay('Không cập nhật task lên lịch: '+error.message)),1800)};
 </script>
 <div id="yt" aria-hidden="true"></div>
-<div class="gate" id="gate" hidden><div class="box">
+<div class="gate" id="gate"><div class="box">
   <svg viewBox="-50 -56 100 106" width="64" height="64" style="margin:0 auto"><use href="#tom" class="tm"/></svg>
   <h2>Study with me</h2><p>Đăng nhập để dữ liệu của bạn được lưu riêng và dùng được trên mọi thiết bị.</p>
   <button class="g" id="gIn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Đăng nhập bằng Google</button>
