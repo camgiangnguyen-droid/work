@@ -4643,9 +4643,13 @@ body.fixv .tgrid{max-height:100%}
     const duration=r.end-r.start;
     if(r.sub){
       r.sub.calDuration=duration;
+      // Keep the subtask estimate aligned with the duration set on the timeline.
+      if(r.edge==='end')r.sub.e=duration/60;
       if(r.edge==='start')r.sub.calTime=r.start;
     }else{
       r.t.calDuration=duration;
+      // Tasks without subtasks use "est" as their estimate (hours).
+      if(r.edge==='end')r.t.est=duration/60;
       if(r.edge==='start')r.t.calTime=r.start;
     }
     touch();save();render();
