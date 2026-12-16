@@ -1431,7 +1431,7 @@ function validWorkHours(ranges){
 }
 function beginRun(task){task.runFrom=now();task.runPeriod=focusPeriod(task.runFrom)}
 const amH=()=>workCapacity()[0],pmH=()=>workCapacity()[1],cap=()=>Math.max(.5,amH()+pmH());
-const KEY='work-preview-timegrid-v24';
+const KEY='work-period-sync-demo-v1';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=()=>Date.now();
