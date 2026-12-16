@@ -1282,7 +1282,7 @@ body.journal-view #headerWorkspaceControls{display:none!important}
   </div>
       <div id="journalEditor" hidden>
       <textarea id="journalText" placeholder="Hôm nay bạn muốn ghi lại điều gì?"></textarea>
-      <p id="journalStatus" role="status">Tự động lưu khi bạn nhập.</p>
+      <p id="journalStatus" role="status" aria-live="polite"></p>
       </div>
     </div>
       <section class="journal-panel journal-habits" aria-labelledby="habitHeading">
@@ -3644,7 +3644,7 @@ function lockJournal(){
   $('journalPassword').value=$('journalConfirm').value=$('journalOldPassword').value='';
   $('journalText').value='';
   $('journalEditor').hidden=true;
-  $('journalStatus').textContent='Tự động lưu khi bạn nhập.';
+  $('journalStatus').textContent='';$('journalStatus').classList.remove('is-error');
   $('journalGateStatus').textContent='';
 }
 function renderJournalAccess(){
@@ -3727,14 +3727,13 @@ function saveJournal(){
   const session=journalSession;
   if(!session)return;
   const snapshot=JSON.stringify(session.data);
-  $('journalStatus').textContent='Đang lưu…';
   journalWrites=journalWrites.then(async ()=>{
     const vault=await encryptJournal(session.key,session.salt,snapshot);
     if(S!==session.state)return;
     persistJournalVault(session.state,vault);
-    if(journalSession===session)$('journalStatus').textContent='Đã lưu.';
+    if(journalSession===session){$('journalStatus').textContent='';$('journalStatus').classList.remove('is-error');}
   }).catch(()=>{
-    if(journalSession===session)$('journalStatus').textContent='Chưa lưu được. Hãy kiểm tra bộ nhớ trình duyệt.';
+    if(journalSession===session){$('journalStatus').textContent='Chưa lưu được. Hãy kiểm tra bộ nhớ trình duyệt.';$('journalStatus').classList.add('is-error');}
   });
 }
 window.addEventListener('pageshow',event=>{
@@ -3847,7 +3846,7 @@ function selectJournalDay(day){
   if(day!==journalDay){$('journalText').value=journalEntry(day);habitWeekShift=0}
   journalDay=day;
   journalMonth=pd(day.slice(0,7)+'-01');
-  $('journalStatus').textContent='Tự động lưu khi bạn nhập.';
+  $('journalStatus').textContent='';$('journalStatus').classList.remove('is-error');
   renderJournal();
 }
 $('journalDays').addEventListener('click',event=>{
@@ -4470,7 +4469,7 @@ body.fixv .tgrid{max-height:100%}
       const evs=lay[i].map(x=>{const raw=x.t,t=raw._master||raw,sub=x.sub,instanceDate=raw.date||t.date,h=Math.max(18,y(Math.min(x.e,last))-y(x.s)-2),w=100/x.lanes;
         const name=sub?sub.t:t.title,parent=`${t.key?esc(t.key)+' · ':''}${esc(t.title)}`,running=t.runFrom&&(sub?t.cur===x.index:t.cur==null);
         const compact=h<44;
-        return `<div class="tg-ev${x.meet?' tg-meet':''}${sub?' tg-sub':''}${x.done?' done':''}${running?' run':''}${x.over?' over':''}${h>44?' tall':''}${compact?' tg-compact':''}" data-tg="${esc(t.id)}" data-tg-i="${S.tasks.indexOf(t)}" data-tg-date="${instanceDate}" data-tg-start="${x.s}" data-tg-end="${x.e}"${sub?` data-tg-sub="${x.index}"`:''} draggable="${x.meet?'false':'true'}" role="button" tabindex="0" title="${esc(name)}${sub?' — '+esc(t.title):''} · ${fmt(x.s)}–${fmt(x.e)}${x.over?' · vượt giờ làm của buổi':''}" style="--c:${tagColor(t)};top:${y(x.s)+1}px;height:${h}px;left:calc(${x.lane*w}% + 2px);width:calc(${w}% - 4px)"><b>${esc(name)}</b>${!compact?`<small class="num">${fmt(x.s)} – ${fmt(x.e)}</small>`:''}${h>68&&!x.meet?`<small class="tg-parent">${sub?parent:esc(t.key||'Task')}</small>`:''}${!x.meet?`<i class="tg-task-resize top" data-tg-resize="start" title="Kéo để đổi giờ bắt đầu"></i><i class="tg-task-resize bottom" data-tg-resize="end" title="Kéo để đổi thời lượng"></i>`:''}</div>`}).join('');
+        return `<div class="tg-ev${x.meet?' tg-meet':''}${sub?' tg-sub':''}${x.done?' done':''}${running?' run':''}${x.over?' over':''}${h>44?' tall':''}${compact?' tg-compact':''}" data-tg="${esc(t.id)}" data-tg-i="${S.tasks.indexOf(t)}" data-tg-date="${instanceDate}" data-tg-start="${x.s}" data-tg-end="${x.e}"${sub?` data-tg-sub="${x.index}"`:''} draggable="${x.meet?'false':'true'}" role="button" tabindex="0" title="${esc(name)}${sub?' — '+esc(t.title):''} · ${fmt(x.s)}–${fmt(x.e)}${x.over?' · vượt giờ làm của buổi':''}" style="--c:${tagColor(t)};top:${y(x.s)+1}px;height:${h}px;left:calc(${x.lane*w}% + 2px);width:calc(${w}% - 4px)"><b>${esc(name)}</b>${!compact?`<small class="num">${fmt(x.s)} – ${fmt(x.e)}</small>`:''}${h>68&&!x.meet?`<small class="tg-parent">${sub?parent:esc(t.key||'Task')}</small>`:''}${!x.meet?`<i class="tg-task-resize bottom" data-tg-resize="end" title="Kéo để đổi thời lượng"></i>`:''}</div>`}).join('');
       const nowLine=k===today?`<div class="tg-now" style="top:${y(minOfDay(Date.now()))}px"></div>`:'';
       return `<div class="tg-col${d.getDay()%6===0?' tg-we':''}" data-date="${k}" style="height:${height}px">${work}${backgrounds}${Array.from({length:Math.ceil((last-first)/30)},(_,j)=>first+j*30).filter(m=>m<1440&&!lay[i].some(e=>e.s<m+30&&e.e>m)).map(m=>`<button type="button" class="tg-quick-btn" data-tg-quick="${m}" style="top:${y(m)+3}px;height:${H/2-6}px" aria-label="Thêm task lúc ${fmt(m)}">+ Thêm task</button>`).join('')}${evs}${nowLine}</div>`}).join('');
     const keys=new Set(days.map(iso)),inRange=S.tasks.filter(t=>keys.has(t.date)),hidden=inRange.length-inRange.filter(pass).length;
@@ -4629,7 +4628,7 @@ body.fixv .tgrid{max-height:100%}
   let taskResize=null;
   const taskResizeStart=e=>{
     const edge=e.target.closest?.('.tg-task-resize');
-    if(!edge||S.view!=='time')return;
+    if(!edge||edge.dataset.tgResize!=='end'||S.view!=='time')return;
     const ev=edge.closest('.tg-ev');
     if(!ev||ev.classList.contains('tg-meet'))return;
     e.preventDefault();e.stopPropagation();
@@ -5119,7 +5118,7 @@ body.auth-sync::after{content:"Đang đồng bộ…";position:fixed;top:8px;lef
       <section class="journal-reflection-block">
         <h4>Cảm xúc hôm nay</h4>
         <div class="journal-moods" role="group" aria-label="Chọn cảm xúc">
-          ${moods.map(m=>`<button type="button" class="journal-mood" data-journal-mood="${m.id}" aria-pressed="false"><span>${m.emoji}</span><span>${m.label}</span></button>`).join('')}
+          ${moods.map(m=>`<button type="button" class="journal-mood" data-journal-mood="${m.id}" aria-pressed="false"><span class="journal-mood-icon" aria-hidden="true">${m.emoji}</span><span>${m.label}</span></button>`).join('')}
         </div>
       </section>
       <section class="journal-reflection-block">
@@ -5142,7 +5141,7 @@ body.auth-sync::after{content:"Đang đồng bộ…";position:fixed;top:8px;lef
 
     const listTools=document.createElement('div');
     listTools.className='journal-view-tools';
-    listTools.innerHTML=`<strong>Nhật ký theo</strong><div class="journal-list-actions"><div class="journal-view-tabs" role="group" aria-label="Cách xem nhật ký"><button type="button" data-journal-view="day" aria-pressed="true">Ngày</button><button type="button" data-journal-view="week" aria-pressed="false">Tuần</button></div><button type="button" class="journal-list-toggle" data-journal-collapse aria-expanded="${!journalListCollapsed}">${journalListCollapsed?"Hiện":"Ẩn"}</button></div>`;
+    listTools.innerHTML=`<strong>Nhật ký theo</strong><div class="journal-list-actions"><div class="journal-view-tabs" role="group" aria-label="Cách xem nhật ký"><button type="button" data-journal-view="day" aria-pressed="true">Ngày</button><button type="button" data-journal-view="week" aria-pressed="false">Tuần</button></div><button type="button" class="journal-list-toggle" data-journal-collapse role="switch" aria-checked="${journalListCollapsed}" aria-expanded="${!journalListCollapsed}" aria-label="${journalListCollapsed?'Hiện':'Ẩn'} danh sách nhật ký"><span class="journal-switch-track" aria-hidden="true"><i></i></span><span class="journal-switch-label">${journalListCollapsed?"Hiện":"Ẩn"}</span></button></div>`;
     const list=document.createElement('div');
     list.id='journalWeekList';list.className='journal-week-list';
     const cal=$('journalDays');
@@ -5224,7 +5223,9 @@ body.auth-sync::after{content:"Đang đồng bộ…";position:fixed;top:8px;lef
     tools.hidden=!unlocked;
     if(tabs)tabs.hidden=journalListCollapsed;
     if(toggle){
-      toggle.textContent=journalListCollapsed?'Hiện':'Ẩn';
+      const label=toggle.querySelector('.journal-switch-label');
+      if(label)label.textContent=journalListCollapsed?'Hiện':'Ẩn';
+      toggle.setAttribute('aria-checked',String(journalListCollapsed));
       toggle.setAttribute('aria-expanded',String(!journalListCollapsed));
       toggle.setAttribute('aria-label',journalListCollapsed?'Hiện danh sách nhật ký':'Ẩn danh sách nhật ký');
     }
@@ -5260,7 +5261,7 @@ body.auth-sync::after{content:"Đang đồng bộ…";position:fixed;top:8px;lef
         </button>
         <div class="journal-week-content">
           <div class="journal-week-meta">
-            <span class="jwi-mood">${m?`${m.emoji} ${m.label}`:'Chưa chọn cảm xúc'}</span>
+            <span class="jwi-mood${m?'':' is-empty'}"${m?`data-mood="${m.id}"`:''}>${m?`<span class="jwi-mood-icon" aria-hidden="true">${m.emoji}</span><span>${m.label}</span>`:'Chưa chọn cảm xúc'}</span>
             <span class="jwi-energy">⚡ ${energy}</span>
           </div>
           <div class="journal-week-preview${expanded?' is-expanded':''}">${lines}</div>
@@ -5300,7 +5301,7 @@ body.auth-sync::after{content:"Đang đồng bộ…";position:fixed;top:8px;lef
       if(m||energy!==null){
         const meta=document.createElement('small');
         meta.className='journal-day-meta';
-        meta.textContent=`${m?.emoji||''}${m&&energy!==null?' · ':''}${energy!==null?energy+'%':''}`;
+        meta.innerHTML=`${m?`<span class="journal-day-mood" data-mood="${m.id}" title="${m.label}">${m.emoji}</span>`:''}${m&&energy!==null?'<span class="journal-day-separator">·</span>':''}${energy!==null?`<span class="journal-day-energy">${energy}%</span>`:''}`;
         btn.append(meta);
         btn.title=[m?.label,energy!==null?`Năng lượng ${energy}%`:null].filter(Boolean).join(' · ');
       }
@@ -5319,6 +5320,82 @@ body.auth-sync::after{content:"Đang đồng bộ…";position:fixed;top:8px;lef
   else renderJournal();
 })();
 </script>
+
+<style id="journal-switch-solid-moods-and-bottom-resize-v1">
+/* Khung giờ: chỉ có tay nắm dưới để đổi thời lượng. */
+.tg-ev .tg-task-resize.top{display:none!important;pointer-events:none!important}
+.tg-ev .tg-task-resize.bottom{top:auto!important;bottom:0!important;cursor:ns-resize!important}
+
+/* Nhật ký: các chế độ xem và Ẩn/Hiện dùng cùng ngôn ngữ switch. */
+.journal-list-actions{
+  display:inline-flex;align-items:center;gap:5px;padding:3px;
+  border:1px solid var(--line);border-radius:999px;background:var(--panel);
+}
+.journal-view-tabs{
+  display:inline-flex;align-items:center;gap:2px;padding:0;
+  border:0;border-radius:999px;background:transparent;
+}
+.journal-view-tabs button{
+  border:0;border-radius:999px;background:transparent;color:var(--mute);
+  padding:6px 11px;min-height:29px;font:inherit;font-size:12px;line-height:1;
+}
+.journal-view-tabs button[aria-pressed="true"]{
+  color:var(--ink);background:var(--card);border:0;
+  box-shadow:0 1px 3px #00000018;font-weight:700;
+}
+.journal-list-toggle{
+  display:inline-flex;align-items:center;gap:6px;min-height:29px;
+  border:0;border-left:1px solid var(--line);border-radius:0;
+  background:transparent;color:var(--mute);padding:5px 8px;
+  font:inherit;font-size:12px;cursor:pointer;
+}
+.journal-switch-track{
+  position:relative;display:inline-block;flex:none;width:29px;height:17px;
+  border-radius:999px;background:#c6cbd1;transition:background .16s ease;
+}
+.journal-switch-track i{
+  position:absolute;left:2px;top:2px;width:13px;height:13px;
+  border-radius:50%;background:#fff;box-shadow:0 1px 2px #0002;
+  transition:transform .16s ease;
+}
+.journal-list-toggle[aria-checked="true"] .journal-switch-track{background:var(--acc)}
+.journal-list-toggle[aria-checked="true"] .journal-switch-track i{transform:translateX(12px)}
+.journal-list-toggle:focus-visible,.journal-view-tabs button:focus-visible{
+  outline:2px solid var(--acc);outline-offset:2px;
+}
+
+/* Cảm xúc: badge nền đặc xanh/vàng/đỏ, không dùng viền để phân biệt. */
+.journal-mood[data-journal-mood="great"]{--mood-solid:#269653;--mood-soft:#e3f4e9}
+.journal-mood[data-journal-mood="good"]{--mood-solid:#55a86b;--mood-soft:#eaf5ec}
+.journal-mood[data-journal-mood="okay"]{--mood-solid:#e8b52c;--mood-soft:#fff5d8}
+.journal-mood[data-journal-mood="tired"]{--mood-solid:#e3a52b;--mood-soft:#fff2d6}
+.journal-mood[data-journal-mood="bad"]{--mood-solid:#d94b50;--mood-soft:#fbe7e8}
+.journal-mood .journal-mood-icon,.jwi-mood-icon,.journal-day-mood{
+  display:inline-grid;place-items:center;flex:none;
+  width:25px;height:25px;border:0!important;border-radius:50%;
+  background:var(--mood-solid)!important;color:#fff!important;
+  box-shadow:none!important;font-size:14px;line-height:1;
+}
+.journal-mood[aria-pressed="true"]{
+  border-color:transparent!important;background:var(--mood-soft)!important;
+  box-shadow:none!important;
+}
+.journal-mood[aria-pressed="true"] .journal-mood-icon{transform:scale(1.06)}
+.jwi-mood{display:inline-flex;align-items:center;gap:5px}
+.jwi-mood[data-mood="great"],.journal-day-mood[data-mood="great"]{--mood-solid:#269653}
+.jwi-mood[data-mood="good"],.journal-day-mood[data-mood="good"]{--mood-solid:#55a86b}
+.jwi-mood[data-mood="okay"],.journal-day-mood[data-mood="okay"]{--mood-solid:#e8b52c}
+.jwi-mood[data-mood="tired"],.journal-day-mood[data-mood="tired"]{--mood-solid:#e3a52b}
+.jwi-mood[data-mood="bad"],.journal-day-mood[data-mood="bad"]{--mood-solid:#d94b50}
+.jwi-mood-icon{width:23px;height:23px;font-size:13px}
+.journal-day-meta{display:inline-flex;align-items:center;justify-content:center;gap:3px}
+.journal-day-mood{width:19px;height:19px;font-size:12px}
+.journal-day-separator,.journal-day-energy{font-size:10px;color:var(--mute)}
+
+/* Không hiện chữ "Đã lưu"; chỉ báo khi lưu thất bại. */
+#journalStatus{display:none!important}
+#journalStatus.is-error{display:block!important;color:#c34d55;font-size:12px}
+</style>
 </body>
 </html>
 
