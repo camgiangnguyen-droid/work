@@ -4413,7 +4413,8 @@ body.fixv .tgrid{max-height:100%}
   document.documentElement.style.setProperty('--tg-hour-px',hh()+'px');
   // Places one day's tasks: meetings and pinned tasks keep their time; the rest fill their period (Sáng/Chiều/Tối) in board order, skipping busy slots.
   function layoutDay(date){
-    const all=S.tasks.flatMap(t=>t.date===date?[t]:repeatMatches(t,date)?[{...t,date,_master:t}]:[]),statusOf=t=>occurrenceStatus(t._master||t,date),tasks=all.filter(t=>pass(t)&&!S.tgHiddenTags.includes((t.tags||[])[0])&&(S.tgDone!==false||statusOf(t)!=='done')).sort(order);
+    const hiddenTags=Array.isArray(S.tgHiddenTags)?S.tgHiddenTags:[];
+    const all=S.tasks.flatMap(t=>t.date===date?[t]:repeatMatches(t,date)?[{...t,date,_master:t}]:[]),statusOf=t=>occurrenceStatus(t._master||t,date),tasks=all.filter(t=>pass(t)&&!hiddenTags.includes((t.tags||[])[0])&&(S.tgDone!==false||statusOf(t)!=='done')).sort(order);
     const {periods,estimates}=calendarPlan(all); // same Sáng/Chiều/Tối split as the "Theo buổi" view (by capacity)
     const periodIndex=item=>{const i=calendarPeriods.findIndex(([id])=>id===periods.get(item));return i<0?0:i};
     const mins=h=>Math.max(SNAP,Math.round((h||.5)*60));
@@ -4456,6 +4457,8 @@ body.fixv .tgrid{max-height:100%}
   }
   window.timeGrid=function(){
     const today=iso(new Date()),H=hh();
+    if(!Array.isArray(S.timeBlocks))S.timeBlocks=[];
+    if(!Array.isArray(S.tgHiddenTags))S.tgHiddenTags=[];
     const days=tgDays();
     const lay=days.map(d=>layoutDay(iso(d)));
     const visibleBlocks=(S.timeBlocks||[]).filter(b=>b.visible!==false&&(b.days||[]).some(day=>days.some(d=>d.getDay()===day))),blockTimes=visibleBlocks.flatMap(b=>[clockMinutes(b.start),clockMinutes(b.end)]);
