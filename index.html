@@ -2267,6 +2267,27 @@ function render(){
   const mon=viewMon(),ti=todayIdx();
   const board=$('board'),scrollLeft=board.scrollLeft,scrollTop=board.scrollTop;
   const scrollPositions=new Map([...board.querySelectorAll(':scope > .col')].map(col=>[columnScrollKey(col),col.querySelector('.column-body')?.scrollTop||0]));
+  if(S.view==='time'){
+    board.classList.add('tview');
+    document.body.classList.add('time-view');
+    $('tgRangeBtn').hidden=false;
+    if(typeof window.timeGrid==='function'){
+      try{
+        const todoScroll=scrollPositions.get('todo')||0;
+        board.innerHTML=todoCol()+window.timeGrid();
+        const tb=board.querySelector('.col.todo .column-body');
+        if(tb)tb.scrollTop=todoScroll;
+        if(typeof window.timeGridAfter==='function')window.timeGridAfter();
+      }catch(err){
+        console.error('Không thể dựng Khung giờ:',err);
+        board.innerHTML='<div class="tg-load-error" role="alert"><b>Không tải được Khung giờ.</b><br>Hãy tải lại trang. Nếu lỗi vẫn còn, gửi ảnh màn hình này để kiểm tra.</div>';
+      }
+    }else{
+      board.innerHTML='<div class="tg-load-error" role="status">Đang tải Khung giờ…</div>';
+      setTimeout(()=>{if(S.view==='time'&&typeof window.timeGrid==='function')render()},80);
+    }
+    board.classList.remove('dayb');
+  }else{
   board.innerHTML=todoCol()+DAYS.map((d,i)=>{
     const dt=new Date(mon);dt.setDate(mon.getDate()+i);
     const ts=S.tasks.filter(t=>t.date===iso(dt));
@@ -2286,9 +2307,14 @@ function render(){
     </div></section>`}).join('');
   if(S.view==='day')board.innerHTML=dayCols();
   if(S.view==='period')board.innerHTML=periodCols();
-  board.classList.toggle('tview',S.view==='time');document.body.classList.toggle('time-view',S.view==='time');$('tgRangeBtn').hidden=S.view!=='time';
-  if(S.view==='time'&&window.timeGrid){const todoScroll=scrollPositions.get('todo')||0;board.innerHTML=todoCol()+timeGrid();const tb=board.querySelector('.col.todo .column-body');if(tb)tb.scrollTop=todoScroll;timeGridAfter()}
-  board.classList.toggle('dayb',S.view==='day'||S.view==='period');
+
+    if(S.view==='day')board.innerHTML=dayCols();
+    if(S.view==='period')board.innerHTML=periodCols();
+    board.classList.remove('tview');
+    document.body.classList.remove('time-view');
+    $('tgRangeBtn').hidden=true;
+    board.classList.toggle('dayb',S.view==='day'||S.view==='period');
+  }
   board.scrollLeft=scrollLeft;board.scrollTop=scrollTop;
   board.querySelectorAll(':scope > .col').forEach(col=>{const body=col.querySelector('.column-body');if(body)body.scrollTop=scrollPositions.get(columnScrollKey(col))||0});
   const all=S.tasks.filter(t=>t.day>=0),est=all.reduce((a,t)=>a+taskEstimate(t),0),sp=all.reduce((a,t)=>a+spent(t),0),dn=all.filter(t=>t.status==='done').length;
@@ -4220,6 +4246,9 @@ setInterval(()=>{if(panel.hidden)return;const t=S.tasks.find(t=>t.runFrom),x=doc
 <script id="timesheet-script-v21">
 (()=>{const dlg=document.getElementById('sheetAddDialog'),root=document.getElementById('stv');root.addEventListener('change',e=>{if(e.target.id==='statsHideWeekend'){S.statsHideWeekend=e.target.checked;save();renderStats()}});root.addEventListener('keydown',e=>{if(e.target.matches('tr[data-sheet-edit]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.click()}});dlg.addEventListener('close',()=>{if(dlg.returnValue!=='ok')return;const [id,i]=dlg.querySelector('select').value.split(':');if(!T(id))return;const anchor=root.querySelector('[data-sheet-add="'+dlg.dataset.day+'"]')||root;openTime(anchor,id,i===undefined?null:+i);document.getElementById('tmD').value=dlg.dataset.day;});})();
 </script>
+<style id="timegrid-load-state">
+.tg-load-error{align-self:flex-start;margin:24px;padding:18px 20px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:13px;line-height:1.6}
+</style>
 <style id="timegrid-v23">
 /* Week time grid ("Khung giờ" view), Google-Calendar style */
 #board.tview{display:flex;gap:12px;align-items:stretch;overflow:hidden;padding:0}
