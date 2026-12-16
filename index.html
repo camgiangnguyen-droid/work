@@ -2306,9 +2306,6 @@ function render(){
      <form class="add" data-day="${i}"><input name="t" placeholder="+ Thêm task" aria-label="Tên task ${d}" autocomplete="off"><button class="pri">Thêm vào ${d}</button></form>
     </div></section>`}).join('');
   if(S.view==='day')board.innerHTML=dayCols();
-  if(S.view==='period')board.innerHTML=periodCols();
-
-    if(S.view==='day')board.innerHTML=dayCols();
     if(S.view==='period')board.innerHTML=periodCols();
     board.classList.remove('tview');
     document.body.classList.remove('time-view');
