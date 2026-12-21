@@ -3402,7 +3402,7 @@ ${esc(x.t)}</textarea></div><div class="ckactions"><label class="ckday"><span ar
    if(kid==='new')$('ckNew').focus();else if(kid){const x=$('pkCk').querySelector(`[data-cke="${kid}"]`);x&&x.focus()}}
   $('pkP').innerHTML=
    row('M4 9h16M4 15h16M10 3 8 21M16 3l-2 18','Mã task',`<input id="pkK" value="${esc(t.key||'')}" placeholder="Tự tạo, hoặc nhập mã Jira" autocomplete="off" spellcheck="false">`)+
-   row('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5v4l3 2','Trạng thái',`<button type="button" class="pill stp s-${displayStatus}" data-a="st" title="Đổi trạng thái"><i></i><span>${STN[displayStatus]}</span></button>`)+
+   row('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5v4l3 2','Trạng thái',`<button type="button" class="pill stp s-${displayStatus}" data-a="st" title="Đổi trạng thái"><i></i><span>${STN[displayStatus]}</span><span aria-hidden="true">⌄</span></button> <button type="button" class="pill" data-a="p2timer" title="${t.runFrom?'Dừng ghi giờ':'Bắt đầu ghi giờ'}" style="margin-left:6px;white-space:nowrap">${t.runFrom?'■ Stop':'▶ Start'}</button>`)+
    row('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4','Ngày',`<input type="date" id="pkDt" value="${t.date||''}">`)+
    row('M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z','Lịch khung giờ',`<button type="button" class="pkbtn" data-a="schedule"><span>${Number.isFinite(t.calTime)?String(Math.floor(t.calTime/60)).padStart(2,'0')+':'+String(t.calTime%60).padStart(2,'0')+' – '+String(Math.floor((t.calTime+(t.calDuration||Math.round((taskEstimate(t)||.5)*60)))/60)).padStart(2,'0')+':'+String((t.calTime+(t.calDuration||Math.round((taskEstimate(t)||.5)*60)))%60).padStart(2,'0'):'Chưa chọn giờ'}</span><span class="pke">${t.repeat?'Có lặp lại':'Chọn ngày, giờ và lặp lại'}</span></button>`)+
    row('M4 6h16v14H4zM4 10h16','Deadline',`<input type="date" id="pkDue" aria-label="Deadline" value="${esc(t.deadline||'')}">`)+
@@ -3503,7 +3503,7 @@ $('pkP').addEventListener('change',e=>{const t=T(peekT);if(!t)return;const id=e.
     if(nk)group.forEach(x=>{x.key=nk})}
   touch();save();render()});
 $('pkP').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const t=T(peekT);if(!t)return;
-  if(b.dataset.a==='tag')openTagMenu(b,t.id);else if(b.dataset.a==='st')openStMenu(b,t.id);else if(b.dataset.a==='schedule'&&window.openTaskSchedule)window.openTaskSchedule(t);else openTime(b,t.id)});
+  if(b.dataset.a==='p2timer'){if(t.runFrom)stopTask(t);else startTask(t);touch();save();render();peekProps();}else if(b.dataset.a==='tag')openTagMenu(b,t.id);else if(b.dataset.a==='st')openStMenu(b,t.id);else if(b.dataset.a==='schedule'&&window.openTaskSchedule)window.openTaskSchedule(t);else openTime(b,t.id)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&peekT&&menuKey===null&&!document.querySelector('.tsheet.on,.sheet.on'))closePeek()});
 // nhập nhiều task: mỗi dòng 1 task, "[DES-2519] tên" hoặc "DES-2519 tên" → mã DES-2519 + tên task
 var bulkCol=-1;
