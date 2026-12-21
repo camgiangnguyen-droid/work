@@ -2925,7 +2925,7 @@ $('searchResults').addEventListener('dragend',e=>{
   e.target.closest('[data-search-id]')?.classList.remove('drag');
 });
 document.addEventListener('drop',e=>{
-  if(!e.target.closest('.cc,.col[data-day],.col[data-period]'))return;
+  if(!e.target.closest('.tg-col,.cc,.col[data-day],.col[data-period]'))return;
   setTimeout(()=>{if($('taskSearch').open)$('taskSearch').close()},120);
 },true);
 document.addEventListener('dragend',()=>{
@@ -4486,6 +4486,8 @@ body.fixv .tgrid{max-height:100%}
   $('sf').addEventListener('submit',()=>{if(!pend||Date.now()-pend.at>5*60e3){pend=null;return}const p=pend;pend=null;
     const t=S.tasks.find(x=>x.title.trim().toLowerCase()===p.key&&x.date===p.date&&x.status!=='done');if(t){t.calTime=p.m;t.calPeriod=p.period;touch();save();render()}});
   const periodAt=m=>{const p=workHours().findIndex(([a,b])=>m>=clockMinutes(a)&&m<clockMinutes(b));return calendarPeriods[p<0?(m<clockMinutes(workHours()[0][0])?0:2):p][0]};
+  document.addEventListener('dragstart',e=>{const result=e.target.closest('[data-search-id]');if(!result)return;const task=T(result.dataset.searchId);if(!task)return;const height=Math.max(30,taskEstimate(task)*hh());drag={id:task.id,i:S.tasks.indexOf(task),dy:0,h:height};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',task.id)},true);
+  document.addEventListener('dragend',()=>{if(drag){drag=null;board.querySelector('.tg-ghost')?.remove()}},true);
   board.addEventListener('dragstart',e=>{const ev=inGrid(e)&&e.target.closest('[data-tg]');if(!ev)return;e.stopPropagation();const r=ev.getBoundingClientRect();drag={id:ev.dataset.tg,i:+ev.dataset.tgI,sub:ev.dataset.tgSub,dy:e.clientY-r.top,h:r.height};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',ev.dataset.tg);setTimeout(()=>ev.classList.add('dragging'))},true);
    const slotAt=e=>{const col=e.target.closest('.tg-col');if(!col)return null;const g=col.closest('.tgrid'),H=hh(),r=col.getBoundingClientRect();let m=+g.dataset.first+(e.clientY-drag.dy-r.top)/H*60;m=Math.max(0,Math.min(24*60-SNAP,Math.round(m/SNAP)*SNAP));return{col,m,y:(m-+g.dataset.first)/60*H}};
   board.addEventListener('dragover',e=>{if(!drag||!inGrid(e))return;e.stopPropagation();const s=slotAt(e);if(!s)return;e.preventDefault();let gh=board.querySelector('.tg-ghost');if(!gh){gh=document.createElement('div');gh.className='tg-ghost'}if(gh.parentElement!==s.col)s.col.append(gh);gh.style.top=s.y+'px';gh.style.height=drag.h+'px';gh.textContent=fmt(s.m)},true);
