@@ -555,6 +555,11 @@ body.fixv>header{flex:none}
 .range-inputs label{font-size:13px}
 #searchResults{max-height:50dvh;overflow:auto;margin-top:8px}
 #searchResults button{display:grid;text-align:left;width:100%;gap:2px;padding:7px 9px;margin-bottom:4px}
+#searchResults .search-result{cursor:grab;touch-action:none}
+#searchResults .search-result:active{cursor:grabbing}
+#searchResults .search-result.drag{opacity:.45;outline:2px dashed var(--acc)}
+#searchResults .search-result small{line-height:1.4}
+
 #searchResults small,#searchResults p{color:var(--mute);font-size:13px}
 #dayRange{flex:none}#dayRange #rangeField{min-height:34px;height:34px;border:0;border-radius:0;border-inline:1px solid var(--line);background:var(--card)}
 #rangeField::before{content:'▦';margin-right:7px}
@@ -2895,8 +2900,8 @@ function findTasks(query,tasks){
 }
 function renderSearch(){
   const query=$('searchQuery').value,results=findTasks(query,S.tasks);
-  $('searchResults').innerHTML=results.length?results.map(({task:t,dayCount})=>`<button type="button" data-search-id="${esc(t.id)}">
-    <strong>${t.key?esc(t.key)+' · ':''}${esc(t.title)}</strong><small>${dayCount>1?'Đã xếp '+dayCount+' ngày':t.date?esc(pd(t.date).toLocaleDateString('vi-VN')):'Chưa xếp ngày'}${dayCount>1?'':' · '+esc(STN[stOf(t)]||'Cần làm')}</small>
+  $('searchResults').innerHTML=results.length?results.map(({task:t,dayCount})=>`<button type="button" class="search-result" draggable="true" data-search-id="${esc(t.id)}" title="Kéo task này vào ngày hoặc khung giờ trên lịch để xếp lịch">
+    <strong>${t.key?esc(t.key)+' · ':''}${esc(t.title)}</strong><small>${dayCount>1?'Đã xếp '+dayCount+' ngày':t.date?esc(pd(t.date).toLocaleDateString('vi-VN')):'Chưa xếp ngày'}${dayCount>1?'':' · '+esc(STN[stOf(t)]||'Cần làm')} · Kéo vào lịch để xếp</small>
   </button>`).join(''):`<p>${query.trim()?'Không tìm thấy task.':'Nhập tên hoặc mã task.'}</p>`;
 }
 function openSearchTask(id){
@@ -2908,6 +2913,24 @@ $('searchClose').onclick=()=>$('taskSearch').close();
 $('searchQuery').oninput=renderSearch;
 $('searchQuery').onkeydown=e=>{if(e.key==='Enter'){const first=$('searchResults').querySelector('[data-search-id]');if(first){e.preventDefault();openSearchTask(first.dataset.searchId)}}};
 $('searchResults').onclick=e=>{const result=e.target.closest('[data-search-id]');if(result)openSearchTask(result.dataset.searchId)};
+$('searchResults').addEventListener('dragstart',e=>{
+  const result=e.target.closest('[data-search-id]');if(!result)return;
+  const task=T(result.dataset.searchId);if(!task)return;
+  dragId=task.id;dragKey=null;calId=task.id;calKey=null;calSub=null;
+  result.classList.add('drag');
+  e.dataTransfer.effectAllowed='copy';
+  e.dataTransfer.setData('text/plain',task.id);
+});
+$('searchResults').addEventListener('dragend',e=>{
+  e.target.closest('[data-search-id]')?.classList.remove('drag');
+});
+document.addEventListener('drop',e=>{
+  if(!e.target.closest('.cc,.col[data-day],.col[data-period]'))return;
+  setTimeout(()=>{if($('taskSearch').open)$('taskSearch').close()},120);
+},true);
+document.addEventListener('dragend',()=>{
+  if($('taskSearch').open){dragId=null;dragKey=null;calId=calKey=calSub=null}
+});
 $('wPrev').onclick=()=>shift(-1);$('wNext').onclick=()=>shift(1);$('wNow').onclick=()=>{S.wk=0;S.cm=0;S.dd=0;save();render()};
 $('calendarMode').addEventListener('click',event=>{
   const button=event.target.closest('[data-cal-mode]');
