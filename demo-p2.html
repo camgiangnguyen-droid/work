@@ -1470,9 +1470,14 @@ function samplePreview(){
     pomo:{on:true,sound:true,up:true,work:60,brk:0,long:0,phase:'work',endsAt:null,left:null,count:0,taskId:null}
   };
 }
+function p2Seed(){
+const d=new Date();d.setHours(0,0,0,0);
+const rows=[[-1,'Audit flow đăng nhập','doing',2,540],[-1,'Review design system','todo',1,660],[0,'Họp team design','todo',1,540],[0,'Multiple Payment – cập nhật UI','doing',2,600],[0,'Review navbar BMA','review',1,780],[0,'Tổng hợp feedback sprint','done',1,840],[1,'Training GitLab','todo',2,540],[2,'Chuẩn hóa component library','todo',2,600]];
+return rows.map(([offset,title,status,est,calTime],i)=>{const dt=new Date(d);dt.setDate(dt.getDate()+offset);const date=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');return {id:'p2sample'+i,key:'T-'+(i+1),title,status,est,urg:i%4,date,day:-1,calTime,spent:status==='done'?3600000:status==='doing'?1800000:0,startAt:status==='done'||status==='doing'?dt.getTime()+calTime*60000:null,endAt:status==='done'?dt.getTime()+(calTime+60)*60000:null,runFrom:null,order:i,chk:i===3?[{t:'Kiểm tra luồng thanh toán',d:true},{t:'Cập nhật màn hình',d:false},{t:'Review với team',d:false}]:[]}})}
 let S,workHoursDirty=false;
 try{S=JSON.parse(demoStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.tasks)){S=samplePreview();try{demoStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(!S.p2Seeded){if(!S.tasks.length)S.tasks=p2Seed();S.p2Seeded=true;S.keySeq=Math.max(S.keySeq||0,8);try{demoStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 S.pomo=Object.assign({on:true,work:25,brk:5,long:15,phase:'work',endsAt:null,left:null,count:0,taskId:null},S.pomo||{});
 S.calendarSync=Object.assign({showMeetings:true,calendarId:'',links:{}},S.calendarSync||{});
 document.body.classList.toggle('hide-calendar-meetings',!S.calendarSync.showMeetings);
