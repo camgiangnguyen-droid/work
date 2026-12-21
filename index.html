@@ -1623,7 +1623,7 @@ function beep(n=3){
 document.addEventListener('click',()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}},{once:true});
 
 /* ---- render ---- */
-const taskIsDone=t=>!!t&&(t.status==='done'||!!(t.chk?.length&&t.chk.every(x=>x.d));
+const taskIsDone=t=>!!t&&(t.status==='done'||!!(t.chk?.length&&t.chk.every(x=>x.d)));
 function order(a,b){return (Number(taskIsDone(a))-Number(taskIsDone(b)))||((a.order||0)-(b.order||0))}
 function migrateOrder(){if(S.ord2)return;const r={doing:0,todo:1,done:2};
   for(const d of new Set(S.tasks.map(t=>t.date||'')))S.tasks.filter(t=>(t.date||'')===d).sort((a,b)=>(r[a.status]-r[b.status])||(b.urg-a.urg)||((a.order||0)-(b.order||0))).forEach((t,i)=>t.order=i*10);S.ord2=1}
