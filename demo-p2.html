@@ -1471,13 +1471,13 @@ function samplePreview(){
   };
 }
 function p2Seed(){
-const d=new Date();d.setHours(0,0,0,0);
-const rows=[[-1,'Audit flow đăng nhập','doing',2,540],[-1,'Review design system','todo',1,660],[0,'Họp team design','todo',1,540],[0,'Multiple Payment – cập nhật UI','doing',2,600],[0,'Review navbar BMA','review',1,780],[0,'Tổng hợp feedback sprint','done',1,840],[1,'Training GitLab','todo',2,540],[2,'Chuẩn hóa component library','todo',2,600]];
-return rows.map(([offset,title,status,est,calTime],i)=>{const dt=new Date(d);dt.setDate(dt.getDate()+offset);const date=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');return {id:'p2sample'+i,key:'T-'+(i+1),title,status,est,urg:i%4,date,day:-1,calTime,spent:status==='done'?3600000:status==='doing'?1800000:0,startAt:status==='done'||status==='doing'?dt.getTime()+calTime*60000:null,endAt:status==='done'?dt.getTime()+(calTime+60)*60000:null,runFrom:null,order:i,chk:i===3?[{t:'Kiểm tra luồng thanh toán',d:true},{t:'Cập nhật màn hình',d:false},{t:'Review với team',d:false}]:[]}})}
+const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);
+const rows=[[-1,'Audit flow đăng nhập','doing',2,540],[-1,'Review design system','todo',1,660],[0,'Sửa feedback tách kiện','doing',2,540],[0,'Task ops','todo',1,660],[0,'Nghiên cứu module Cấu hình BMS','todo',1,720],[0,'Chuẩn hoá Navigation Bar cho SaaS App','todo',2,810],[1,'Review Multiple Payment','review',2,540],[1,'Tổng hợp feedback sprint','done',1,660],[2,'Làm lesson learn lên Git','todo',2,540],[2,'Training GitLab','todo',1,780],[3,'Audit component library','doing',2,540],[3,'Viết spec onboarding','todo',1,780],[4,'Critique','doing',1,780],[4,'Review handoff','todo',2,840]];
+return rows.map(([offset,title,status,est,calTime],i)=>{const dt=new Date(d);dt.setDate(dt.getDate()+offset);const date=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');return {id:'p2sample'+i,key:'T-'+(i+1),title,status,est,urg:i%4,date,day:offset,calTime,spent:status==='done'?3600000:status==='doing'?1800000:0,startAt:status==='done'||status==='doing'?dt.getTime()+calTime*60000:null,endAt:status==='done'?dt.getTime()+(calTime+60)*60000:null,runFrom:null,order:i,chk:i===2?[{t:'Audit',d:false}]:i===5?[{t:'Handoff P1',d:false},{t:'Review với team',d:false}]:i===8?[{t:'Tập thuyết trình',d:false}]:[]}})}
 let S,workHoursDirty=false;
 try{S=JSON.parse(demoStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.tasks)){S=samplePreview();try{demoStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-if(!S.p2Seeded){if(!S.tasks.length)S.tasks=p2Seed();S.p2Seeded=true;S.keySeq=Math.max(S.keySeq||0,8);try{demoStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(!S.p2SeededV2){S.tasks=S.tasks.filter(t=>!String(t.id).startsWith('p2sample')).concat(p2Seed());S.p2SeededV2=true;S.keySeq=Math.max(S.keySeq||0,14);try{demoStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 S.pomo=Object.assign({on:true,work:25,brk:5,long:15,phase:'work',endsAt:null,left:null,count:0,taskId:null},S.pomo||{});
 S.calendarSync=Object.assign({showMeetings:true,calendarId:'',links:{}},S.calendarSync||{});
 document.body.classList.toggle('hide-calendar-meetings',!S.calendarSync.showMeetings);
@@ -5249,7 +5249,7 @@ body.auth-sync::after{content:"Đang đồng bộ…";position:fixed;top:8px;lef
 #journalStatus{display:none!important}
 #journalStatus.is-error{display:block!important;color:#c34d55;font-size:12px}
 </style>
-<script>document.body.classList.remove("auth-sync");</script></body>
+<script>document.body.classList.remove("auth-sync");</script><script>(()=>{const b=document.createElement('button');b.textContent='↻ Load demo data';b.style.cssText='position:fixed;bottom:16px;right:16px;z-index:9999;padding:10px 14px;border:1px solid #ccc;border-radius:8px;background:white;color:#222;cursor:pointer';b.onclick=()=>{const state=window.__app.get();state.tasks=state.tasks.filter(t=>!String(t.id).startsWith('p2sample')).concat(p2Seed());state.keySeq=Math.max(state.keySeq||0,14);window.__app.set(state)};document.body.appendChild(b)})();</script></body>
 </html>
 
 <style id="tg-scale-click-fix">
