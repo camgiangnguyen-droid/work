@@ -1623,7 +1623,8 @@ function beep(n=3){
 document.addEventListener('click',()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}},{once:true});
 
 /* ---- render ---- */
-function order(a,b){return ((a.status==='done')-(b.status==='done'))||((a.order||0)-(b.order||0))}
+const taskIsDone=t=>!!t&&(t.status==='done'||!!(t.chk?.length&&t.chk.every(x=>x.d));
+function order(a,b){return (Number(taskIsDone(a))-Number(taskIsDone(b)))||((a.order||0)-(b.order||0))}
 function migrateOrder(){if(S.ord2)return;const r={doing:0,todo:1,done:2};
   for(const d of new Set(S.tasks.map(t=>t.date||'')))S.tasks.filter(t=>(t.date||'')===d).sort((a,b)=>(r[a.status]-r[b.status])||(b.urg-a.urg)||((a.order||0)-(b.order||0))).forEach((t,i)=>t.order=i*10);S.ord2=1}
 const IC={note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 11h16M4 16h10"/></svg>',play:'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" class="bgc"/><path d="M6.4 5.2v5.6L11 8z" fill="#fff"/></svg>',
@@ -1655,8 +1656,8 @@ function groupTaskCards(tasks){
     groups.get(key).push(task);
   }
   return [...groups.values()].map(entries=>({
-    entries,task:entries.find(t=>t.runFrom)||entries.find(t=>t.status!=='done'&&t.date===iso(new Date()))
-      ||entries.find(t=>t.status!=='done')||entries[0]
+    entries,task:entries.find(t=>t.runFrom)||entries.find(t=>!taskIsDone(t)&&t.date===iso(new Date()))
+      ||entries.find(t=>!taskIsDone(t))||entries[0]
   }));
 }
 function subDetached(t,x,i){return S.view==='day'&&!x.d&&!!x.st&&x.st!==stOf(t)}
@@ -1733,7 +1734,7 @@ function priorityFlag(task,index){
   return `<button type="button" class="pill priority-flag" data-priority-id="${esc(task.id)}"${target} aria-expanded="false" aria-label="${sub?'Ưu tiên subtask':'Ưu tiên'} · ${priorityName(level)}">${priorityIcon(level)}</button>`;
 }
 function card0(t,highlightRunning=true,periods,entries=[t]){
-  const sp=spent(t),est=taskEstimate(t)*3600e3,pct=Math.min(100,est?sp/est*100:0),over=sp>est,run=!!t.runFrom,done=t.status==='done';
+  const sp=spent(t),est=taskEstimate(t)*3600e3,pct=Math.min(100,est?sp/est*100:0),over=sp>est,run=!!t.runFrom,done=taskIsDone(t)||(entries.length>0&&entries.every(taskIsDone));
   const meeting=!!t.calendarMeeting,meetingAttr=meeting?' data-calendar-meeting="true"':'',meetingTime=meeting&&t.meetingStart&&t.meetingEnd?`<span class="calendar-meeting-time">${clockT(t.meetingStart)}–${clockT(t.meetingEnd)} · Họp cố định</span>`:'';
   // pill thời gian: bấm icon ▶/■ để start/dừng, bấm vùng số giờ để mở bảng thời gian
   const timer=`<span class="pill tpill${run?' rec':''}">${done?`<span class="tic2">${IC.check}</span>`:`<button class="tpl" data-a="${run?'pause':'start'}" title="${run?'Dừng đếm giờ':t.status==='doing'?'Tiếp tục đếm giờ':'Bắt đầu đếm giờ'}" aria-label="${run?'Dừng':'Bắt đầu'}">${run?IC.stop:IC.play}</button>`}<button class="ttm" data-a="time" title="Thời gian đã làm · Bấm để xem nhật ký"><span class="num" data-sp>${run||sp>0?(done?dur2(sp):hms(sp)):IC.note}</span></button></span>`;
@@ -2104,7 +2105,7 @@ function periodEntries(tasks,periods,estimates,period){
   const groups=[];
   // Ưu tiên cao hơn đứng trước; giữ thứ tự đã sắp xếp khi các task cùng mức ưu tiên.
   const priorityOf=row=>row.item?.urg??row.task?.urg??0;
-  const doneOf=row=>!!row.item?.d||row.task?.status==='done';
+  const doneOf=row=>row.index===undefined?taskIsDone(row.task):!!row.item?.d||taskIsDone(row.task);
   const byOrder=(a,b)=>(priorityOf(b)-priorityOf(a))||
     (Number(doneOf(a))-Number(doneOf(b)))||
     ((a.item.calOrder??a.task.order??0)-(b.item.calOrder??b.task.order??0));
@@ -2141,8 +2142,8 @@ function periodCols(){
       if(done)column.done+=estimate;
     };
     for(const task of dayTasks){
-      addHours(task,task.status==='done');
-      for(const sub of task.chk||[])addHours(sub,sub.d||task.status==='done');
+      addHours(task,taskIsDone(task));
+      for(const sub of task.chk||[])addHours(sub,sub.d||taskIsDone(task));
     }
     for(const [period] of calendarPeriods){
       for(const row of periodEntries(dayTasks.slice().sort(order),periods,estimates,period)){
@@ -2151,7 +2152,7 @@ function periodCols(){
           :`<article class="card subcard${task.runFrom&&task.cur===index?' sub-running':''}" data-period-row="${key}" data-id="${esc(task.id)}" style="--kc:${keyCol(task)}"><span class="subof">${esc(task.key||'')}${task.key?' · ':''}${esc(task.title)} · ${dLbl(date)}</span><div class="subl solo">${subHTML(task,item,index)}</div></article>`;
         const running=!!task.runFrom&&(index===undefined?task.cur==null:task.cur===index);
         const priority=item?.urg??task.urg??0;
-        const completed=!!item?.d||task.status==='done';
+        const completed=index===undefined?taskIsDone(task):!!item?.d||taskIsDone(task);
         columns.get(period).cards.push({
           markup,priority,completed,running,taskId:task.id,index,parentMarkup:card0(task,!task.chk?.[task.cur]),
           order:item?.calOrder??task.order??0,date
@@ -2993,7 +2994,7 @@ function drawTagMenu(){const t=T(tagTask);if(!t)return closeMenu();const m=$('me
    <div class="pal">${TCOL.map((c,i)=>`<button data-pc="${i}" class="${i===newCol?'on':''}" aria-label="Chọn màu ${i+1}" style="background:${c}"></button>`).join('')}</div>`;}
 /* chọn trạng thái ngay trên card */
 const STN={todo:'Cần làm',doing:'Đang làm',review:'Chờ review',handoff:'Handoff',done:'Hoàn thành'};
-const stOf=t=>t.runFrom?'doing':(STN[t.status]?t.status:'todo');
+const stOf=t=>taskIsDone(t)?'done':t.runFrom?'doing':(STN[t.status]?t.status:'todo');
 function setStatus(t,st){if(st==='done'){if(t.status!=='done')endTask(t)}
   else{if(t.runFrom&&(st==='todo'||st==='review'||st==='handoff'))pauseTask(t);if(t.status==='done')t.endAt=null;t.status=st}
   touch();save();render()}
