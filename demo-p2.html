@@ -2156,7 +2156,7 @@ function periodCols(){
         const priority=item?.urg??task.urg??0;
         const completed=!!item?.d||task.status==='done';
         columns.get(period).cards.push({
-          markup,priority,completed,running,
+          markup,priority,completed,running,taskId:task.id,index,parentMarkup:card0(task,!task.chk?.[task.cur]),
           order:item?.calOrder??task.order??0,date
         });
       }
@@ -2171,10 +2171,10 @@ function periodCols(){
         (Number(b.running)-Number(a.running))||
         (a.order-b.order)||
         a.date.localeCompare(b.date)
-      ).map(card=>card.markup);
+      );const groups=new Map();for(const card of cards){if(!groups.has(card.taskId))groups.set(card.taskId,[]);groups.get(card.taskId).push(card)}const groupedCards=[...groups.values()].flatMap(g=>{const parent=g.find(c=>c.index===undefined);return [parent?parent.markup:g[0].parentMarkup,...g.filter(c=>c.index!==undefined).map(c=>c.markup)]});
       const limit=limits[index];
       const capacity=hours(estimate).replace(/h$/,'')+'/'+hours(limit);
-      return `<section class="col dcol${focusPeriod(now())===index?' current-period':''}" data-period="${period}" aria-label="${label}"><div class="chs"><div class="ch"><h2 title="${workLabel(index)}">${title}</h2><span class="num stn period-board-load${estimate>limit+1e-8?' over':''}" title="Giờ ước tính / giờ có thể xếp">${capacity}</span></div><div class="period-board-done">Đã xong <b class="num">${hours(done)}/${hours(estimate)}</b></div></div><div class="column-body"><div class="list">${cards.join('')||'<p class="empty">Chưa có việc trong buổi này</p>'}</div><form class="add" data-period="${period}"><input name="t" placeholder="+ Thêm task" aria-label="Thêm task buổi ${label.toLowerCase()}" autocomplete="off"><button class="pri">Thêm</button></form></div></section>`;
+      return `<section class="col dcol${focusPeriod(now())===index?' current-period':''}" data-period="${period}" aria-label="${label}"><div class="chs"><div class="ch"><h2 title="${workLabel(index)}">${title}</h2><span class="num stn period-board-load${estimate>limit+1e-8?' over':''}" title="Giờ ước tính / giờ có thể xếp">${capacity}</span></div><div class="period-board-done">Đã xong <b class="num">${hours(done)}/${hours(estimate)}</b></div></div><div class="column-body"><div class="list">${groupedCards.join('')||'<p class="empty">Chưa có việc trong buổi này</p>'}</div><form class="add" data-period="${period}"><input name="t" placeholder="+ Thêm task" aria-label="Thêm task buổi ${label.toLowerCase()}" autocomplete="off"><button class="pri">Thêm</button></form></div></section>`;
     }).join('');
 }
 let calendarMarkup={grid:null,todo:null};
