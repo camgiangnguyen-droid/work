@@ -202,7 +202,7 @@ header{align-items:center}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 11px;display:flex;flex-direction:column;gap:7px;cursor:grab}
 .card.run{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .card.done{opacity:.62}
-.board.focusing .card:not(.run):not(.sub-running):not(.done){opacity:.7;transition:opacity .2s}.board.focusing .card:not(.run):hover{opacity:1}.card.done h3{text-decoration:line-through}
+.board.focusing .card:not(.run):not(.sub-running):not(.done){opacity:.7;transition:opacity .2s}.board.focusing .card:not(.run):hover{opacity:1}.card.done h3,.card.done .tk2 h3{text-decoration:line-through!important}.card.done{order:9999}
 .card.drag{opacity:.4}
 .card.dropb{box-shadow:0 -4px 0 -1px var(--acc)}.card.dropa{box-shadow:0 4px 0 -1px var(--acc)}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.top h3{flex:1}.ud{flex:none}
@@ -1633,7 +1633,7 @@ function beep(n=3){
 document.addEventListener('click',()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}},{once:true});
 
 /* ---- render ---- */
-const taskIsDone=t=>!!t&&(t.status==='done'||!!(t.chk?.length&&t.chk.every(x=>x.d)));
+const taskIsDone=t=>!!t&&(t.status==='done'||!!(t.chk?.length&&t.chk.every(x=>x.d||x.st==='done')));
 function order(a,b){return (Number(taskIsDone(a))-Number(taskIsDone(b)))||((a.order||0)-(b.order||0))}
 function migrateOrder(){if(S.ord2)return;const r={doing:0,todo:1,done:2};
   for(const d of new Set(S.tasks.map(t=>t.date||'')))S.tasks.filter(t=>(t.date||'')===d).sort((a,b)=>(r[a.status]-r[b.status])||(b.urg-a.urg)||((a.order||0)-(b.order||0))).forEach((t,i)=>t.order=i*10);S.ord2=1}
