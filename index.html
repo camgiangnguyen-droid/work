@@ -419,7 +419,7 @@ header{column-gap:12px}.flt select{max-width:150px}
 .cki.d i{background:var(--ok);border-color:var(--ok)}.cki.d span{text-decoration:line-through;color:var(--mute)}.cki:hover i{border-color:var(--ok)}
 .pkck{display:flex;flex-direction:column;gap:2px}.pkb h4 .num{font-weight:600;color:var(--ok);margin-left:4px}
 .pkci{display:flex;align-items:center;gap:8px;min-height:34px;border-radius:6px;padding:0 4px}.pkci:hover{background:var(--panel)}
-.pkci .cki{padding:0}.pkci .cki i{width:18px;height:18px;font-size:12px}
+.pkci .cki{padding:0}.pkci .cki i{width:18px;height:18px;font-size:12px}.pkci input.cki{flex:0 0 18px;width:18px;height:18px;margin:2px 0 0;padding:0;accent-color:var(--ok);cursor:pointer}
 .pkci input{flex:1;border:0;background:none;font:inherit;font-size:15px;color:var(--ink);padding:4px 0;outline:none;min-width:0}.pkci.d input{text-decoration:line-through;color:var(--mute)}
 .pkcx{border:0;background:none;color:var(--mute);width:26px;height:26px;border-radius:6px;cursor:pointer;opacity:0}.pkci:hover .pkcx{opacity:1}.pkcx:hover{background:var(--line);color:#c0392b}
 .pkci:not(.add){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:4px 8px;padding:4px}
@@ -3444,7 +3444,7 @@ function peekProps(){if(document.activeElement?.matches("#pkP select,#pkCk selec
    const dn=items.filter(r=>r.x.d).length,ae=document.activeElement,kid=ae&&ae.closest&&ae.closest('#pkCk')?(ae.id==='ckNew'?'new':ae.dataset.cke||null):null;
    $('pkCkH').innerHTML=`Subtask ${items.length?`<span class="num">${dn}/${items.length}</span>`:''} <button type="button" id="pkCkFold" aria-expanded="${!subListFolded}">${subListFolded?'Mở rộng':'Thu gọn'}</button>`;
    $('pkCk').hidden=subListFolded;
-   $('pkCk').innerHTML=items.map(({x,i,o})=>{const id=o.id+':'+i;return `<div class="pkci${x.d?' d':''}${o===t?' cur':''}${o.runFrom&&o.cur===i?' sub-running':''}"><button type="button" class="cki${x.d?' d':''}" data-pck="${id}" aria-label="Tick"><i>${x.d?'✓':''}</i></button><div class="ckname" data-title="${esc(x.t)}"><textarea rows="1" data-cke="${id}" aria-label="Tên subtask">
+   $('pkCk').innerHTML=items.map(({x,i,o})=>{const id=o.id+':'+i;return `<div class="pkci${x.d?' d':''}${o===t?' cur':''}${o.runFrom&&o.cur===i?' sub-running':''}"><input type="checkbox" class="cki" data-pck="${id}" aria-label="Hoàn thành subtask" ${x.d?"checked":""}><div class="ckname" data-title="${esc(x.t)}"><textarea rows="1" data-cke="${id}" aria-label="Tên subtask">
 ${esc(x.t)}</textarea></div><div class="ckactions"><label class="ckday"><span aria-hidden="true">${subDateLabel(o.date)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4m8-4v4"/></svg><input type="date" data-ckd="${id}" aria-label="Ngày subtask" value="${esc(o.date||'')}"></label>${drawerSubTimer(o,x,i,id)}<select class="pill stp s-${subSt(o,x,i)}" data-pk-sub-status="${id}" aria-label="Đổi trạng thái subtask">${Object.entries(STN).map(([k,v])=>`<option value="${k}" ${k===subSt(o,x,i)?"selected":""}>${v}</option>`).join("")}</select>${priorityFlag(o,i)}<span class="ckesw" title="Ước lượng (vd 1h, 30m)">${IC.glass}<input class="ckest" data-ckes="${id}" value="${fmtH(Number.isFinite(+x.e)&&+x.e>0?+x.e:1)}" aria-label="Ước lượng subtask" autocomplete="off"></span><button type="button" class="pkcx" data-ckx="${id}" title="Xoá subtask này" aria-label="Xoá subtask">✕</button></div></div>`}).join('')+
      `<div class="pkci add"><span class="ckp">＋</span><input id="ckNew" placeholder="Tên subtask" autocomplete="off"></div>${items.length?'<p class="pkn">Muốn làm subtask vào ngày khác thì kéo subtask trên card sang cột ngày đó. Tick hết subtask thì task ngày này tự chuyển Hoàn thành.</p>':''}`;
    if(kid==='new')$('ckNew').focus();else if(kid){const x=$('pkCk').querySelector(`[data-cke="${kid}"]`);x&&x.focus()}}
@@ -3519,14 +3519,14 @@ $('pkCk').addEventListener('click',e=>{const priority=e.target.closest('[data-pr
     $('pkCk').querySelector(`[data-${play?'pkplay':'pklog'}="${CSS.escape(id)}"]`)?.focus();
     return;
   }
-  const b=e.target.closest('[data-pck]'),x=e.target.closest('[data-ckx]');const r=ckRef(b?b.dataset.pck:x?x.dataset.ckx:null);if(!r)return;
-  if(b)ckToggle(r.o,r.i);else deleteSubtask(r.o,r.i);touch();save();render()});
+  const x=e.target.closest('[data-ckx]');if(!x)return;const r=ckRef(x.dataset.ckx);if(!r)return;deleteSubtask(r.o,r.i);touch();save();render()});
 $('pkCk').addEventListener('input',e=>{if(e.target.matches('textarea[data-cke]'))e.target.parentElement.dataset.title=e.target.value});
 $('pkCk').addEventListener('keydown',e=>{const t=T(peekT);if(!t||e.isComposing||e.key!=='Enter'||!e.target.matches('input,textarea[data-cke]'))return;e.preventDefault();
   if(e.target.id==='ckNew')ckAdd(t);else e.target.blur()});
 function ckAdd(t){const v=$('ckNew').value.trim();if(!v)return;const d=t.date||'';(t.chk=t.chk||[]).push({t:v,d:false,e:1});if(t.status==='done'){t.status='doing';t.endAt=null}
   touch();save();render();setTimeout(()=>{$('ckNew')&&$('ckNew').focus()},20)}
 $('pkCk').addEventListener('change',e=>{const d=e.target.dataset;
+  if(d.pck){const r=ckRef(d.pck);if(!r)return;const x=r.o.chk[r.i];if(e.target.checked){if(r.o.runFrom&&r.o.cur===r.i){pauseTask(r.o);r.o.cur=null}x.d=true;x.st='done'}else{x.d=false;if(x.st==='done')x.st='todo'}ckSync(r.o);touch();save();render();return}
   if(d.pkSubStatus){const r=ckRef(d.pkSubStatus);if(!r)return;const x=r.o.chk[r.i],k=e.target.value;if(!STN[k])return;if(k==='done'){x.d=true;x.st='done'}else{x.d=false;x.st=k;if(k!=='doing'&&r.o.runFrom&&r.o.cur===r.i){stopTask(r.o);r.o.cur=null}}ckSync(r.o);touch();save();render();return}
   if(d.ckd){const r=ckRef(d.ckd);if(r){ckMove(r.o,r.i,e.target.value);touch();save();render()}return}
   if(d.ckes){const r=ckRef(d.ckes);if(!r)return;const v=e.target.value.trim();r.o.chk[r.i].e=v?(parseEst(v)||1):1;touch();save();render();return}
