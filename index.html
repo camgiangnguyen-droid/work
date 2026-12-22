@@ -2770,6 +2770,10 @@ $('board').addEventListener('drop',e=>{if(!dragSub)return;const c=e.target.close
     const owner=r.o,sub=owner.chk?.[r.i],st=c.dataset.st;if(!sub)return;
     if(st==='done'){if(!sub.d)ckToggle(owner,r.i);sub.st='done'}
     else{if(owner.runFrom&&owner.cur===r.i&&st!=='doing')stopTask(owner);if(sub.d)ckToggle(owner,r.i);sub.st=st}
+    // Always reconcile the parent after the final subtask state is written.
+    // ckToggle may be skipped when the checkbox is already checked, so relying on it
+    // alone can leave the parent in Doing even though every subtask is complete.
+    ckSync(owner);
     touch();save();render();return
   }
   if(c.dataset.period){
@@ -3183,7 +3187,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(menuKey!==null)c
 window.addEventListener('resize',closeMenu);$('board').addEventListener('scroll',closeMenu);
 $('menu').addEventListener('click',e=>{
   if(menuKey==='priority'){const option=e.target.closest('[data-set-priority]');if(option)applyPriority(Number(option.dataset.setPriority));return}
-  if(menuKey==='subst'){const b=e.target.closest('[data-setsst]');if(!b)return;const [id,i]=subStT||[],t=T(id),x=t&&t.chk&&t.chk[i];if(x){const k=b.dataset.setsst;if(k==='done'){if(!x.d)ckToggle(t,i)}else{if(x.d)ckToggle(t,i);x.st=k;if(k!=='doing'&&t.runFrom&&t.cur===i){pauseTask(t);t.cur=null}}touch();save();render()}closeMenu();return}
+  if(menuKey==='subst'){const b=e.target.closest('[data-setsst]');if(!b)return;const [id,i]=subStT||[],t=T(id),x=t&&t.chk&&t.chk[i];if(x){const k=b.dataset.setsst;if(k==='done'){if(!x.d)ckToggle(t,i);x.st='done'}else{if(x.d)ckToggle(t,i);x.st=k;if(k!=='doing'&&t.runFrom&&t.cur===i){pauseTask(t);t.cur=null}}ckSync(t);touch();save();render()}closeMenu();return}
   if(menuKey==='subm'){const sb=e.target.closest('[data-fsub]');if(!sb)return;S.subMode=sb.dataset.fsub;save();render();closeMenu();return}
   if(menuKey==='flt'){const a=e.target.closest('[data-fst]'),g=e.target.closest('[data-ftg]'),sb=e.target.closest('[data-fsub]'),fl=e.target.closest('[data-fld]');if(fl){S.hideF=S.hideF||{};S.hideF[fl.dataset.fld]=!S.hideF[fl.dataset.fld];save();fieldCls();drawFltMenu();return}if(sb)S.subMode=sb.dataset.fsub;else if(a)S.flt=a.dataset.fst;else if(g)S.ftag=g.dataset.ftg;else if(e.target.closest('[data-fclr]')){S.flt='all';S.ftag=''}else return;save();render();drawFltMenu();return}
   if(menuKey==='ws'){const L=wsList(),w=L.find(x=>x.id===wsEd);
@@ -3382,7 +3386,7 @@ $('ef').onsubmit=e=>{e.preventDefault();const t=editing;if(!t)return;
 
 /* checklist việc cần làm của task trong ngày đó: tick hết = task ngày đó hoàn thành; bỏ tick = mở lại */
 function ckToggle(t,i){const C=t.chk||[];if(!C[i])return;if(!C[i].d&&t.runFrom&&t.cur===i){pauseTask(t);t.cur=null}C[i].d=!C[i].d;ckSync(t)}
-function ckSync(t){const C=t.chk||[];if(!C.length)return;const all=C.every(x=>!!x.d||x.st==='done');if(all&&t.status!=='done')endTask(t);else if(!all&&t.status==='done'){t.status='doing';t.endAt=null}}
+function ckSync(t){const C=t.chk||[];if(!C.length)return;const all=C.every(x=>!!x.d||x.st==='done');if(all){if(t.status!=='done')endTask(t)}else if(t.status==='done'){t.status='doing';t.endAt=null}}
 /* ===== Chi tiết task (bảng bên phải kiểu Notion): tên, thuộc tính, mô tả; tự lưu khi gõ ===== */
 var peekT=null,peekOccDate=null,pkTimer=null,subListFolded=false,subLogOpen=null;
 const pkSave=(rr)=>{clearTimeout(pkTimer);pkTimer=setTimeout(()=>{touch();save();if(rr!==false)render()},rr===false?400:250)};
