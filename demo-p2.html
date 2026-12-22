@@ -1749,7 +1749,7 @@ function card0(t,highlightRunning=true,periods,entries=[t]){
   // pill thời gian: bấm icon ▶/■ để start/dừng, bấm vùng số giờ để mở bảng thời gian
   const timer=`<span class="pill tpill${run?' rec':''}">${done?`<span class="tic2">${IC.check}</span>`:`<button class="tpl" data-a="${run?'pause':'start'}" title="${run?'Dừng đếm giờ':t.status==='doing'?'Tiếp tục đếm giờ':'Bắt đầu đếm giờ'}" aria-label="${run?'Dừng':'Bắt đầu'}">${run?IC.stop:IC.play}</button>`}<button class="ttm" data-a="time" title="Thời gian đã làm · Bấm để xem nhật ký"><span class="num" data-sp>${run||sp>0?(done?dur2(sp):hms(sp)):IC.note}</span></button></span>`;
   const times=t.startAt?`<div class="times">${clockT(t.startAt)}${dayTs(t.startAt)} → ${done?clockT(t.endAt)+dayTs(t.endAt):'đang làm'}${over?` · <span class="ov">vượt ${dur2(sp-est)}</span>`:''}</div>`:'';
-  return `<article class="card u${t.urg} ${t.status}${run&&highlightRunning?' run':''}${meeting?' calendar-meeting':''}" draggable="${meeting?'false':'true'}"${meetingAttr} data-id="${esc(t.id)}">
+  return `<article class="card u${t.urg} ${t.status}${done?' done':''}${run&&highlightRunning?' run':''}${meeting?' calendar-meeting':''}" draggable="${meeting?'false':'true'}"${meetingAttr} data-id="${esc(t.id)}">
   <div class="top"><div class="tk2"><h3>${t.key?`<span class="tkey1" title="Mã task">${esc(t.key)} · </span>`:''}${esc(t.title)}</h3>${meetingTime}${scheduleBadges(entries.flatMap(entry=>entry.chk?.length&&!ownEstimate(entry)?entry.chk:[entry,...(entry.chk||[])]),periods)}</div>${(t.desc||'').trim()?`<span class="dsc" title="Có mô tả">${IC.note}</span>`:''}</div>
   ${(()=>{const C=t.chk||[];if(!C.length)return '';const dn=C.filter(x=>x.d).length,sm=S.subMode||'col',op=sm==='exp'||(sm==='col'&&(S.subOpen||{})[t.id]);if(sm==='sep'&&0)return `<div class="subt sepc"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2"/><path d="M6 7v6a4 4 0 0 0 4 4h4"/><circle cx="17" cy="17" r="2"/></svg><span>${dn}/${C.length} subtask</span><i class="sbar"><i style="width:${dn/C.length*100}%"></i></i></div>`; // subtask kiểu ClickUp: nút "n subtask" bấm để xổ ra
     return `<button class="subt${op?' on':''}" data-subt title="${op?'Thu gọn':'Xem'} subtask"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2"/><path d="M6 7v6a4 4 0 0 0 4 4h4"/><circle cx="17" cy="17" r="2"/></svg><span>${dn}/${C.length} subtask</span><i class="sbar"><i style="width:${dn/C.length*100}%"></i></i><svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>`})()}
@@ -4287,7 +4287,7 @@ body.fixv .tgrid{max-height:100%}
   // Places one day's tasks: meetings and pinned tasks keep their time; the rest fill their period (Sáng/Chiều/Tối) in board order, skipping busy slots.
   function layoutDay(date){
     const hiddenTags=Array.isArray(S.tgHiddenTags)?S.tgHiddenTags:[];
-    const all=S.tasks.flatMap(t=>t.date===date?[t]:repeatMatches(t,date)?[{...t,date,_master:t}]:[]),statusOf=t=>occurrenceStatus(t._master||t,date),tasks=all.filter(t=>pass(t)&&!hiddenTags.includes((t.tags||[])[0])&&(S.tgDone!==false||statusOf(t)!=='done')).sort(order);
+    const all=S.tasks.flatMap(t=>t.date===date?[t]:repeatMatches(t,date)?[{...t,date,_master:t}]:[]),statusOf=t=>occurrenceStatus(t._master||t,date),isTaskDone=t=>statusOf(t)==='done'||!!(t.chk?.length&&t.chk.every(x=>x.d)),tasks=all.filter(t=>pass(t)&&!hiddenTags.includes((t.tags||[])[0])&&(S.tgDone!==false||!isTaskDone(t))).sort(order);
     const {periods,estimates}=calendarPlan(all); // same Sáng/Chiều/Tối split as the "Theo buổi" view (by capacity)
     const periodIndex=item=>{const i=calendarPeriods.findIndex(([id])=>id===periods.get(item));return i<0?0:i};
     const mins=h=>Math.max(SNAP,Math.round((h||.5)*60));
@@ -4296,8 +4296,8 @@ body.fixv .tgrid{max-height:100%}
     for(const t of tasks){
       if(t.calendarMeeting&&t.meetingStart){const s=minOfDay(t.meetingStart);fixed.push({t,s,e:Math.max(s+SNAP,t.meetingEnd?minOfDay(t.meetingEnd)||END:s+mins(taskEstimate(t))),meet:true});continue}
       // A task with subtasks shows only its subtasks as blocks; the parent itself gets no block.
-      const subs=(t.chk||[]).map((sub,index)=>({t,sub,index,dur:duration(sub,estimates.get(sub)),done:!!sub.d||statusOf(t)==='done'})).filter(x=>S.tgDone!==false||!x.done);
-      const units=(t.chk||[]).length?[]:[{t,dur:duration(t,estimates.get(t)||0),done:statusOf(t)==='done'}];
+      const subs=(t.chk||[]).map((sub,index)=>({t,sub,index,dur:duration(sub,estimates.get(sub)),done:!!sub.d||isTaskDone(t)})).filter(x=>S.tgDone!==false||!x.done);
+      const units=(t.chk||[]).length?[]:[{t,dur:duration(t,estimates.get(t)||0),done:isTaskDone(t)}];
       if(Number.isFinite(t.calTime)){let s=t.calTime;for(const u of [...units,...subs.filter(x=>!Number.isFinite(x.sub.calTime))]){fixed.push({...u,s,e:s+u.dur,pin:s===t.calTime,pinTask:true});s+=u.dur}}
       else units.forEach(u=>auto.push({...u,p:periodIndex(t)}));
       for(const u of subs){if(Number.isFinite(u.sub.calTime))fixed.push({...u,s:u.sub.calTime,e:u.sub.calTime+u.dur,pin:true});else if(!Number.isFinite(t.calTime))auto.push({...u,p:periodIndex(u.sub)})}
