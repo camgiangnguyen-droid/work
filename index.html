@@ -4479,9 +4479,11 @@ body.fixv .tgrid{max-height:100%}
       if(t.calendarMeeting&&t.meetingStart){const s=minOfDay(t.meetingStart);fixed.push({t,s,e:Math.max(s+SNAP,t.meetingEnd?minOfDay(t.meetingEnd)||END:s+mins(taskEstimate(t))),meet:true});continue}
       // A task with subtasks shows only its subtasks as blocks; the parent itself gets no block.
       const subs=(t.chk||[]).map((sub,index)=>({t,sub,index,dur:duration(sub,estimates.get(sub)),done:!!sub.d||sub.st==='done'||isTaskDone(t)})).filter(x=>(x.sub.calDate||t.date)===date).filter(x=>S.tgDone!==false||!x.done);
-      const hasSubs=(t.chk||[]).length>0,allSubsDone=hasSubs&&(t.chk||[]).every(sub=>sub.d||sub.st==='done');
-      // When completed subtasks are hidden, keep a completed parent summary block visible instead of making the task disappear.
-      const units=hasSubs?(allSubsDone&&S.tgDone===false?[{t,dur:duration(t,estimates.get(t)||0),done:true,parentSummary:true}]:[]):[{t,dur:duration(t,estimates.get(t)||0),done:isTaskDone(t)}];
+      const hasSubs=(t.chk||[]).length>0;
+      // Tasks with subtasks never render a parent block in the time-grid calendar.
+      // If completed subtasks are hidden, the completed task disappears as well;
+      // do not replace it with a parent summary block.
+      const units=hasSubs?[]:[{t,dur:duration(t,estimates.get(t)||0),done:isTaskDone(t)}];
       if(Number.isFinite(t.calTime)){let s=t.calTime;for(const u of [...units,...subs.filter(x=>!Number.isFinite(x.sub.calTime))]){fixed.push({...u,s,e:s+u.dur,pin:s===t.calTime,pinTask:true});s+=u.dur}}
       else units.forEach(u=>auto.push({...u,p:periodIndex(t)}));
       for(const u of subs){if(Number.isFinite(u.sub.calTime))fixed.push({...u,s:u.sub.calTime,e:u.sub.calTime+u.dur,pin:true});else if(!Number.isFinite(t.calTime))auto.push({...u,p:periodIndex(u.sub)})}
