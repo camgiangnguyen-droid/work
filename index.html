@@ -3386,7 +3386,22 @@ $('ef').onsubmit=e=>{e.preventDefault();const t=editing;if(!t)return;
 
 /* checklist việc cần làm của task trong ngày đó: tick hết = task ngày đó hoàn thành; bỏ tick = mở lại */
 function ckToggle(t,i){const C=t.chk||[];if(!C[i])return;if(!C[i].d&&t.runFrom&&t.cur===i){pauseTask(t);t.cur=null}C[i].d=!C[i].d;ckSync(t)}
-function ckSync(t){const C=t.chk||[];if(!C.length)return;const all=C.every(x=>!!x.d||x.st==='done');if(all){if(t.status!=='done')endTask(t)}else if(t.status==='done'){t.status='doing';t.endAt=null}}
+function ckSync(t){
+  const C=t.chk||[];
+  if(!C.length)return;
+  // A subtask is complete when either its checkbox is checked or its status is Done.
+  const all=C.every(x=>x.d===true||x.st==='done');
+  if(all){
+    if(t.status!=='done')endTask(t);
+    // Keep the parent state authoritative even when a subtask was completed
+    // through drag/drop or a status selector rather than the checkbox UI.
+    t.status='done';
+    if(!t.endAt)t.endAt=now();
+  }else if(t.status==='done'){
+    t.status='doing';
+    t.endAt=null;
+  }
+}
 /* ===== Chi tiết task (bảng bên phải kiểu Notion): tên, thuộc tính, mô tả; tự lưu khi gõ ===== */
 var peekT=null,peekOccDate=null,pkTimer=null,subListFolded=false,subLogOpen=null;
 const pkSave=(rr)=>{clearTimeout(pkTimer);pkTimer=setTimeout(()=>{touch();save();if(rr!==false)render()},rr===false?400:250)};
