@@ -2117,10 +2117,16 @@ function periodEntries(tasks,periods,estimates,period){
     const children=entries.flatMap(entry=>(entry.chk||[]).flatMap((sub,index)=>
       !period||periods.get(sub)===period?[{task:entry,item:sub,index,estimate:estimates.get(sub)||0}]:[]
     )).sort(byOrder);
+    // Task có subtask: lịch chỉ render các subtask đã được xếp giờ,
+    // không render thêm card task cha (kể cả dữ liệu task cũ còn lịch riêng).
+    if(entries.some(entry=>(entry.chk||[]).length)){
+      if(children.length)groups.push(children);
+      continue;
+    }
     const parent=matching.includes(task)?task:matching[0]||children[0]?.task;
     if(!parent)continue;
     const estimate=matching.reduce((sum,entry)=>sum+(estimates.get(entry)||0),0);
-    groups.push([{task:parent,item:parent,estimate},...children]);
+    groups.push([{task:parent,item:parent,estimate}]);
   }
   return groups.sort((a,b)=>byOrder(a[0],b[0])).flat();
 }
@@ -2272,7 +2278,10 @@ function columnScrollKey(col){
 }
 function render(){
   if(!S.f7&&Array.isArray(S.fold)){S.fold[7]=S.fold[5]||0;S.fold[5]=0;S.fold[6]=S.fold[6]||0}S.f7=1; // chuyển chỉ số cột Todo 5 → 7 khi thêm T7, CN
-  setTimeout(peekProps);ensureTags();dedupeKeys();ensureKeys();syncDays();migrateOrder();renderFilter();renderWeek();
+  setTimeout(peekProps);ensureTags();dedupeKeys();ensureKeys();syncDays();migrateOrder();
+  // Đồng bộ các task cũ: nếu toàn bộ subtask đã hoàn thành thì task cha cũng hoàn thành.
+  S.tasks.forEach(t=>{if(t.chk?.length)ckSync(t)});
+  renderFilter();renderWeek();
   const mon=viewMon(),ti=todayIdx();
   const board=$('board'),scrollLeft=board.scrollLeft,scrollTop=board.scrollTop;
   const scrollPositions=new Map([...board.querySelectorAll(':scope > .col')].map(col=>[columnScrollKey(col),col.querySelector('.column-body')?.scrollTop||0]));
