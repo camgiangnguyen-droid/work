@@ -4291,7 +4291,8 @@ body.fixv .tgrid{max-height:100%}
     const {periods,estimates}=calendarPlan(all); // same Sáng/Chiều/Tối split as the "Theo buổi" view (by capacity)
     const periodIndex=item=>{const i=calendarPeriods.findIndex(([id])=>id===periods.get(item));return i<0?0:i};
     const mins=h=>Math.max(SNAP,Math.round((h||.5)*60));
-     const duration=(item,estimate)=>Number.isFinite(item?.calDuration)?Math.max(SNAP,Math.min(1440,item.calDuration)):mins(estimate);
+     // Subtask estimate is stored directly in sub.e (hours); do not fall back to the generic 30-minute slot when the calendarPlan map misses it.
+    const duration=(item,estimate)=>Number.isFinite(item?.calDuration)?Math.max(SNAP,Math.min(1440,item.calDuration)):mins(Number.isFinite(+item?.e)&&+item.e>0?+item.e:estimate);
     const fixed=[],auto=[];
     for(const t of tasks){
       if(t.calendarMeeting&&t.meetingStart){const s=minOfDay(t.meetingStart);fixed.push({t,s,e:Math.max(s+SNAP,t.meetingEnd?minOfDay(t.meetingEnd)||END:s+mins(taskEstimate(t))),meet:true});continue}
