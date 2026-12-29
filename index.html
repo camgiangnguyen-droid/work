@@ -1201,7 +1201,7 @@ body.journal-view #headerWorkspaceControls{display:none!important}
     <div class="flt" hidden><select id="fSel" aria-label="Lọc theo trạng thái"><option value="all">Mọi trạng thái</option><option value="open">Chưa xong</option><option value="done">Đã xong</option></select>
     <select id="fTag" aria-label="Lọc theo tag"></select></div>
   </div>
-  <div id="headerActions"><button type="button" id="searchTask" aria-label="Tìm task" title="Tìm task" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></button><button type="button" id="headerSettings" title="Cài đặt" aria-label="Cài đặt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="8"/></svg></button><span id="acct" class="acct" hidden></span><button type="button" id="previewAvatar" title="Tài khoản demo" aria-label="Tài khoản demo">G</button><button id="trackTimeBtn" type="button" title="Lịch sử ghi giờ" aria-label="Track Time" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="14" r="8"/><path d="M12 10v4l3 2M9 2h6M12 2v4M19 6l2 2"/></svg></button></div><button id="bk" class="bkb" title="Sao lưu dữ liệu" aria-label="Sao lưu dữ liệu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>
+  <div id="headerActions"><button type="button" id="searchTask" aria-label="Tìm task" title="Tìm task" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></button><button type="button" id="headerSettings" title="Mở cài đặt" aria-label="Mở cài đặt" aria-controls="pomo" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="8"/></svg></button><span id="acct" class="acct" hidden></span><button type="button" id="previewAvatar" title="Tài khoản demo" aria-label="Tài khoản demo">G</button><button id="trackTimeBtn" type="button" title="Lịch sử ghi giờ" aria-label="Track Time" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="14" r="8"/><path d="M12 10v4l3 2M9 2h6M12 2v4M19 6l2 2"/></svg></button></div><button id="bk" class="bkb" title="Sao lưu dữ liệu" aria-label="Sao lưu dữ liệu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>
   <div class="seg" id="calendarMode" role="group" aria-label="Bố cục Calendar" hidden>
     <button type="button" data-cal-mode="total">Tổng</button>
     <button type="button" data-cal-mode="period">Theo buổi</button>
@@ -1767,10 +1767,12 @@ function dayRangeMatch(t,[from,to]=activeDayRange()){
   return !from&&!to||!!t.date&&(!from||t.date>=from)&&(!to||t.date<=to);
 }
 const taskCode=value=>String(value||'').trim().toUpperCase();
+// Names are labels, never identifiers. Existing scheduled copies share their explicit task code.
+const taskGroupKey=t=>taskCode(t.key)?'code:'+taskCode(t.key):'id:'+t.id;
 function groupTaskCards(tasks){
   const groups=new Map();
   for(const task of tasks){
-    const key=taskCode(task.key)||task.id;
+    const key=taskGroupKey(task);
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(task);
   }
@@ -1799,7 +1801,7 @@ function validateNewTask(input){
   const typed=/^\[?([A-Z][A-Z0-9]*-\d+[A-Z]*)\]?(?:\s*[:–—|]\s*|\s+|$)(.*)$/i.exec(value);
   const key=typed?taskCode(typed[1]):'';
   const title=typed?(typed[2].trim()||key):value;
-  const existing=S.tasks.find(t=>key?taskCode(t.key)===key:normalizeTaskSearch(t.title)===normalizeTaskSearch(title));
+  const existing=key?S.tasks.find(t=>taskCode(t.key)===key):null;
   if(!existing)return {title,...(key?{key}:{})};
   input.setCustomValidity('Task '+(existing.key||existing.title)+' đã tồn tại.');
   input.reportValidity();
@@ -1911,11 +1913,11 @@ function quickBacklogResults(query){
 }
 function p2BacklogCol(){
   const html=p2BacklogColOriginal();
-  if(S.view!=='time'||S.p2BacklogFold)return html;
-  const search='<div class="quick-backlog-search"><div class="quick-backlog-input"><svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input type="search" aria-label="Tìm tất cả task" placeholder="Tìm tất cả task..." autocomplete="off" data-backlog-query value="'+esc(backlogQuery)+'"><button type="button" data-backlog-clear aria-label="Xóa tìm kiếm" title="Xóa tìm kiếm" '+(backlogQuery?'':'hidden')+'>×</button></div><small>Kéo kết quả vào khung giờ trên lịch.</small></div>';
+  if(S.p2BacklogFold)return html;
+  const search='<div class="quick-backlog-search"><div class="quick-backlog-input"><svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input type="search" aria-label="Tìm tất cả task" placeholder="Tìm tất cả task..." autocomplete="off" data-backlog-query value="'+esc(backlogQuery)+'"><button type="button" data-backlog-clear aria-label="Xóa tìm kiếm" title="Xóa tìm kiếm" '+(backlogQuery?'':'hidden')+'>×</button></div><small>Kéo task vào ngày hoặc khung giờ.</small></div>';
   return html.replace('</div><div class="lt">','</div>'+search+'<div class="lt">').replace('<div class="column-body"><div class="list">','<div class="column-body"><div data-backlog-results '+(backlogQuery.trim()?'':'hidden')+'>'+quickBacklogResults(backlogQuery)+'</div><div class="list" data-backlog-original '+(backlogQuery.trim()?'hidden':'')+'>');
 }
-function p2BacklogColOriginal(){const d=new Date();d.setDate(d.getDate()-1);const date=iso(d),from=iso(addD(d,-1)),open=st=>st==='todo'||st==='doing';const rows=S.tasks.filter(t=>(t.p2BacklogManual===true||(t.date>=from&&t.date<=date&&t.p2BacklogManual!==false))&&inWs(t)&&(!S.ftag||(t.tags||[]).includes(S.ftag))).map(t=>({t,subs:(t.chk||[]).map((x,i)=>({x,i})).filter(({x,i})=>open(subSt(t,x,i)))})).filter(({t,subs})=>open(stOf(t))||subs.length).map(({t,subs})=>{const copies=S.tasks.filter(x=>x!==t&&x.p2Origin===(t.p2Origin||t.id)&&(!x.date||x.date>t.date));const moved=new Set(copies.flatMap(x=>(x.chk||[]).map(y=>y.p2Origin)));return {t,subs:subs.filter(({x,i})=>!moved.has(x.p2Origin||t.id+':'+i)),carried:copies.some(x=>x.p2WholeCarry)}}).filter(({t,subs,carried})=>(!carried||t.p2BacklogManual===true)&&(open(stOf(t))||subs.length));if(S.p2BacklogFold)return `<section class="col min p2-backlog" data-p2-backlog-toggle role="button" tabindex="0" aria-label="Mở rộng Tồn đọng"><svg class="fold" viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2"><path d="M9 6l6 6-6 6"/></svg><div class="vt">Tồn đọng</div><span class="vc num">${rows.length}</span></section>`;return `<section class="col p2-backlog"><div class="chs"><div class="ch"><h2>Tồn đọng</h2><span class="num dt">${rows.length} task</span><button class="fold" data-p2-backlog-toggle aria-label="Thu gọn Tồn đọng" title="Thu gọn"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div><div class="lt">2 ngày trước · ${dLbl(from)} – ${dLbl(date)}</div></div><div class="column-body"><div class="list">${rows.map(({t,subs})=>{const carryAttr=` data-p2-carry="${esc(t.id)}" data-key="${esc(t.title.trim().toLowerCase())}"`;const parent=card0(t).replace(` data-id="${esc(t.id)}"`,carryAttr+` data-id="${esc(t.id)}"`);return `<div class="p2-task-group">${parent}${subs.map(({x,i})=>`<article class="card subcard" data-id="${esc(t.id)}"><div class="subl solo">${subHTML(t,x,i)}</div></article>`).join('')}</div>`}).join('')||'<p class="empty">Không có task tồn đọng</p>'}</div></div></section>`}
+function p2BacklogColOriginal(){const d=new Date();d.setDate(d.getDate()-1);const date=iso(d),from=iso(addD(d,-1)),open=st=>st==='todo'||st==='doing';const rows=S.tasks.filter(t=>(t.p2BacklogManual===true||(t.date>=from&&t.date<=date&&t.p2BacklogManual!==false))&&inWs(t)&&(!S.ftag||(t.tags||[]).includes(S.ftag))).map(t=>({t,subs:(t.chk||[]).map((x,i)=>({x,i})).filter(({x,i})=>open(subSt(t,x,i)))})).filter(({t,subs})=>open(stOf(t))||subs.length).map(({t,subs})=>{const copies=S.tasks.filter(x=>x!==t&&x.p2Origin===(t.p2Origin||t.id)&&(!x.date||x.date>t.date));const moved=new Set(copies.flatMap(x=>(x.chk||[]).map(y=>y.p2Origin)));return {t,subs:subs.filter(({x,i})=>!moved.has(x.p2Origin||t.id+':'+i)),carried:copies.some(x=>x.p2WholeCarry)}}).filter(({t,subs,carried})=>(!carried||t.p2BacklogManual===true)&&(open(stOf(t))||subs.length));if(S.p2BacklogFold)return `<section class="col min p2-backlog" data-p2-backlog-toggle role="button" tabindex="0" aria-label="Mở rộng Tồn đọng"><svg class="fold" viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2"><path d="M9 6l6 6-6 6"/></svg><div class="vt">Tồn đọng</div><span class="vc num">${rows.length}</span></section>`;return `<section class="col p2-backlog"><div class="chs"><div class="ch"><h2>Tồn đọng</h2><span class="num dt">${rows.length} task</span><button class="fold" data-p2-backlog-toggle aria-label="Thu gọn Tồn đọng" title="Thu gọn"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div><div class="lt">2 ngày trước · ${dLbl(from)} – ${dLbl(date)}</div></div><div class="column-body"><div class="list">${rows.map(({t,subs})=>{const carryAttr=` data-p2-carry="${esc(t.id)}" data-key="${esc(taskGroupKey(t))}"`;const parent=card0(t).replace(` data-id="${esc(t.id)}"`,carryAttr+` data-id="${esc(t.id)}"`);return `<div class="p2-task-group">${parent}${subs.map(({x,i})=>`<article class="card subcard" data-id="${esc(t.id)}"><div class="subl solo">${subHTML(t,x,i)}</div></article>`).join('')}</div>`}).join('')||'<p class="empty">Không có task tồn đọng</p>'}</div></div></section>`}
 let todoQuery='';
 function todoSearchMatches(text,query){
   const hay=quickSearchNormalize(text);
@@ -1941,7 +1943,7 @@ function applyTodoSearch(root=document){
 function todoCol(source=S.tasks.filter(inView)){
   if(S.todoNoDate)source=todoUnscheduled();
   const g=new Map();
-  for(const t of source){const k=t.title.trim().toLowerCase();if(!g.has(k))g.set(k,{title:t.title,list:[]});g.get(k).list.push(t)}
+  for(const t of source){const k=taskGroupKey(t);if(!g.has(k))g.set(k,{title:t.title,list:[]});g.get(k).list.push(t)}
   const rows=[...g.values()].map(x=>{const est=x.list.reduce((a,t)=>a+taskEstimate(t),0),pd=x.list.reduce((a,t)=>a+prog(t)*taskEstimate(t),0);
     return{...x,est,sp:x.list.reduce((a,t)=>a+spent(t),0),pct:est?pd/est:(x.list.every(t=>t.status==='done')?1:0),prim:(x.list.find(t=>t.runFrom)||x.list.find(t=>t.status!=='done'&&t.date===iso(new Date()))||x.list.find(t=>t.status!=='done')||x.list[0]),urg:Math.max(...x.list.map(t=>t.urg)),run:x.list.some(t=>t.runFrom),top:Math.max(0,...x.list.map(t=>t.topAt||0))}})
     .sort((a,b)=>(a.pct>=1)-(b.pct>=1)||b.run-a.run||b.top-a.top||b.urg-a.urg||a.pct-b.pct);
@@ -1955,12 +1957,12 @@ function todoCol(source=S.tasks.filter(inView)){
    <div class="todo-filter-line">${todoDateChip()}</div>
    <div class="big"><b class="num">${Math.round(all*100)}%</b><span class="lt">hoàn thành tuần · theo giờ ước lượng</span></div>
    <div class="load"><i style="width:${all*100}%;background:var(--ok)"></i></div>
-   </div><div class="column-body"><div class="list">${rows.filter(r=>r.list.some(inWs)&&(S.flt!=='open'||r.pct<1)&&(S.flt!=='done'||r.pct>=1)&&(!S.ftag||r.list.some(t=>(t.tags||[]).includes(S.ftag)))).map(r=>`<div class="row${r.pct>=1?' ok':''}${r.run?' run':''}" draggable="true" data-todo-filter-row="${esc(todoSearchText(r))}" ${todoSearchMatches(todoSearchText(r),todoQuery)?'':'hidden'} data-key="${esc(r.title.trim().toLowerCase())}" title="Kéo sang một ngày để xếp lịch">
+   </div><div class="column-body"><div class="list">${rows.filter(r=>r.list.some(inWs)&&(S.flt!=='open'||r.pct<1)&&(S.flt!=='done'||r.pct>=1)&&(!S.ftag||r.list.some(t=>(t.tags||[]).includes(S.ftag)))).map(r=>`<div class="row${r.pct>=1?' ok':''}${r.run?' run':''}" draggable="true" data-todo-filter-row="${esc(todoSearchText(r))}" ${todoSearchMatches(todoSearchText(r),todoQuery)?'':'hidden'} data-key="${esc(taskGroupKey(r.prim))}" title="Kéo sang một ngày để xếp lịch">
      <span class="rt">${r.prim.key?`<span class="tkey" style="display:block">${esc(r.prim.key)}</span>`:''}${esc(r.title)}${(()=>{const u=[...new Set(r.list.flatMap(t=>t.tags||[]))];return u.length?`<span class="tags" style="margin-top:4px">${tagChips(u)}</span>`:''})()}</span><span class="pc num">${Math.floor(r.pct*100)}%</span>
      <div class="rbar"><i style="width:${r.pct*100}%"></i></div>
      <div class="rm">${priorityFlag(r.prim)}${r.list.slice().sort((a,b)=>a.day-b.day).filter((t,i,A)=>!(t.day<0&&!t.date&&A.findIndex(x=>x.day<0&&!x.date)!==i)).map(t=>(t.day<0?(t.date?`<span class="chip late" data-tid="${esc(t.id)}" title="Chưa xong từ ${dLbl(t.date)}">Trễ ${dLbl(t.date)}</span>`:`<span class="chip u" data-tid="${esc(t.id)}" title="Chưa xếp vào ngày nào">Chưa xếp</span>`):`<span class="chip${t.status==='done'?' d':''}" data-tid="${esc(t.id)}" title="${DAYS[t.day]}: ${t.status==='done'?'xong':fmtH(t.est)}">${t.day===6?'CN':'T'+(t.day+2)}</span>`)).join('')}
        ${r.prim.deadline?`<span class="chip ${r.prim.deadline<iso(new Date())&&r.pct<1?'late':''}">Deadline ${esc(dLbl(r.prim.deadline))}</span>`:''}<button type="button" class="pill todo-tag" data-a="tag" data-id="${esc(r.prim.id)}" aria-label="Chọn tag">${IC.tag}</button>
-       <span class="rp">${r.pct>=1?`<span class="pill">${IC.check}<span class="num">${r.sp>0?dur2(r.sp):''}</span></span>`:`<button class="pill${r.prim.runFrom?' rec':''}" data-a="${r.prim.runFrom?'pause':'tstart'}" data-id="${esc(r.prim.id)}" data-key="${esc(r.title.trim().toLowerCase())}" title="${r.prim.runFrom?'Dừng đếm giờ':'Bắt đầu làm hôm nay'}">${r.prim.runFrom?IC.stop:IC.play}<span class="num"${r.prim.runFrom?` data-rsp="${esc(r.prim.id)}"`:''}>${r.prim.runFrom||spent(r.prim)>0?hms(spent(r.prim)):''}</span></button>`}<button class="pill" data-a="est" data-id="${esc(r.prim.id)}" title="${r.list.length>1?'Tổng ước lượng '+fmtH(r.est)+' — bấm để sửa task '+(r.prim.date?dLbl(r.prim.date):'chưa xếp'):'Sửa ước lượng'}">${IC.glass}<span class="num">${r.est?fmtH(r.est):''}</span></button></span></div>${todoUnscheduledSubs(r.list)}</div>`).join('')||(S.todoNoDate?'<p class="empty">Không có task hoặc subtask chưa xếp ngày.</p>':'<p class="empty">Chưa có task</p>')}</div>
+       <span class="rp">${r.pct>=1?`<span class="pill">${IC.check}<span class="num">${r.sp>0?dur2(r.sp):''}</span></span>`:`<button class="pill${r.prim.runFrom?' rec':''}" data-a="${r.prim.runFrom?'pause':'tstart'}" data-id="${esc(r.prim.id)}" data-key="${esc(taskGroupKey(r.prim))}" title="${r.prim.runFrom?'Dừng đếm giờ':'Bắt đầu làm hôm nay'}">${r.prim.runFrom?IC.stop:IC.play}<span class="num"${r.prim.runFrom?` data-rsp="${esc(r.prim.id)}"`:''}>${r.prim.runFrom||spent(r.prim)>0?hms(spent(r.prim)):''}</span></button>`}<button class="pill" data-a="est" data-id="${esc(r.prim.id)}" title="${r.list.length>1?'Tổng ước lượng '+fmtH(r.est)+' — bấm để sửa task '+(r.prim.date?dLbl(r.prim.date):'chưa xếp'):'Sửa ước lượng'}">${IC.glass}<span class="num">${r.est?fmtH(r.est):''}</span></button></span></div>${todoUnscheduledSubs(r.list)}</div>`).join('')||(S.todoNoDate?'<p class="empty">Không có task hoặc subtask chưa xếp ngày.</p>':'<p class="empty">Chưa có task</p>')}</div>
    <form class="add" data-day="-1"><input name="t" placeholder="+ Thêm task chưa xếp ngày" aria-label="Tên task Todo" autocomplete="off"><button class="pri">Thêm vào Todo</button></form>
    <p class="lt" style="margin:0">Kéo một dòng sang cột ngày để xếp lịch — dòng vẫn ở đây, ngày được ghi thêm.</p>
   </div></section>`;
@@ -2104,7 +2106,7 @@ function renderStats(){
      <span class="sb3${v>=goal?' okb':''}" style="${gcols}">${box(i,0)}${box(i,1)}${box(i,2)}</span>
      <span class="sv num">${v?dur2(v):'—'}</span><span class="sx"></span></div>`}).join('');
   const per={};for(const k in byT){const [d,id]=k.split('|');if(d>=iso(a)&&d<=iso(days[6]))per[id]=(per[id]||0)+byT[k]}
-  const pg={};for(const id in per){const t=T(id);if(!t)continue;const k=t.title.trim().toLowerCase();pg[k]=pg[k]||{t,v:0};pg[k].v+=per[id]}
+  const pg={};for(const id in per){const t=T(id);if(!t)continue;const k=taskGroupKey(t);pg[k]=pg[k]||{t,v:0};pg[k].v+=per[id]}
   const top=Object.values(pg).sort((x,y)=>y.v-x.v).slice(0,10);
   $('stv').innerHTML=`<div class="sc"><h2>Thời gian tập trung theo ngày</h2>
     <div class="ss"><div><b class="num">${dur2(tot)}</b><span>tổng tuần</span></div><div><b class="num">${work?dur2(tot/work):'—'}</b><span>TB / ngày làm</span></div>
@@ -2204,9 +2206,9 @@ function finishTimesheetCellEdit(form,commit){
   const td=form.closest('td');form.remove();const button=td?.querySelector('[data-ts-cell]');if(button)button.hidden=false;
 }
 
-/* cột Todo bên lịch: gom task cùng tên; % xong = tổng ước lượng các ngày đã check xong / tổng ước lượng; còn ngày trễ chưa xong thì đỏ */
+/* cột Todo bên lịch: gom các bản xếp lịch cùng mã task; % xong = tổng ước lượng các ngày đã check xong / tổng ước lượng; còn ngày trễ chưa xong thì đỏ */
 function calTodo(days,td){const a0=iso(days[0]),a1=iso(days[days.length-1]),g=new Map();
-  for(const t of S.todoNoDate?todoUnscheduled():S.tasks.filter(pass)){const k=t.title.trim().toLowerCase();if(!g.has(k))g.set(k,{title:t.title,list:[]});g.get(k).list.push(t)}
+  for(const t of S.todoNoDate?todoUnscheduled():S.tasks.filter(pass)){const k=taskGroupKey(t);if(!g.has(k))g.set(k,{title:t.title,list:[]});g.get(k).list.push(t)}
   const rows=[...g.values()].filter(r=>r.list.some(t=>!t.date||(t.date>=a0&&t.date<=a1)||(t.date<td&&t.status!=='done'))).map(r=>{
     const est=r.list.reduce((x,t)=>x+taskEstimate(t),0),dn=r.list.reduce((x,t)=>x+(t.status==='done'?taskEstimate(t):0),0),pct=est?dn/est:r.list.filter(t=>t.status==='done').length/r.list.length;
     const late=r.list.filter(t=>t.date&&t.date<td&&t.status!=='done');
@@ -2217,7 +2219,7 @@ function calTodo(days,td){const a0=iso(days[0]),a1=iso(days[days.length-1]),g=ne
   if(S.ctf)return `<aside class="side ctodo min" data-ctf="0" role="button" tabindex="0" title="Mở cột Todo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg><span class="vt">Todo</span><b class="num">${left}</b></aside>`;
   return `<aside class="side ctodo"><h3>Todo <span>${left} việc còn lại</span><button class="fold" data-ctf="1" aria-label="Thu gọn Todo" title="Thu gọn"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></h3>
    <div class="todo-filter-line">${todoDateChip()}</div>
-   ${rows.map(r=>`<div class="bl tr${r.pct>=1?' ok':''}" draggable="true" data-key="${esc(r.title.trim().toLowerCase())}" data-id="${esc(r.prim.id)}" title="Bấm để mở · kéo vào một ngày để xếp thêm">
+   ${rows.map(r=>`<div class="bl tr${r.pct>=1?' ok':''}" draggable="true" data-key="${esc(taskGroupKey(r.prim))}" data-id="${esc(r.prim.id)}" title="Bấm để mở · kéo vào một ngày để xếp thêm">
      <div class="trh"><span class="trt">${r.prim.key?`<span class="tkey" style="display:block">${esc(r.prim.key)}</span>`:''}${esc(r.title)}</span><b class="num">${Math.floor(r.pct*100)}%</b></div>
      <div class="rbar"><i style="width:${r.pct*100}%"></i></div>
      <div class="trc">${r.list.slice().sort((x,y)=>(x.date||'9')<(y.date||'9')?-1:1).map(chip).join('')}</div>
@@ -2432,22 +2434,21 @@ function renderCal(){
   const oldBacklog=$('cal').querySelector('.p2-backlog');if(oldBacklog)oldBacklog.remove();$('cal').querySelector('.ctodo')?.insertAdjacentHTML('afterend',p2BacklogCol());
 
 }
-// mã task: task cùng tên dùng chung một mã; chưa có thì tự cấp T-1, T-2…; người dùng sửa được (vd khớp mã Jira)
-function dedupeKeys(){const lg=new Set((S.log||[]).map(l=>l.task)),n0=S.tasks.length,busy=t=>spent(t)>=6e4||(t.chk||[]).length||(t.desc||'').trim()||t.runFrom;
-  const und=t=>!t.date; // task chưa xếp ngày
-  const grp={};for(const t of S.tasks){if(!und(t))continue;const k=String(t.title||'').normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase();(grp[k]=grp[k]||[]).push(t)} // mỗi task chỉ giữ 1 bản 'Chưa xếp'
-  const drop=new Set();for(const k in grp){const g=grp[k];if(g.length<2)continue;const keep=g.find(busy)||g.find(t=>t.key)||g[0];g.forEach(t=>{if(t!==keep&&!busy(t)&&!t.runFrom)drop.add(t)})}
-  if(drop.size){S.tasks=S.tasks.filter(t=>!drop.has(t));touch();setTimeout(save)}} // gộp các bản 'Chưa xếp' bị nhập trùng // dọn task chưa xếp bị nhập trùng mã
-function ensureKeys(){const g={};for(const t of S.tasks){const k=t.title.trim().toLowerCase();if(t.key&&!g[k])g[k]=t.key}
+// Mỗi task mới có mã riêng, bất kể trùng tên; giữ nguyên mã đã có của các bản xếp lịch.
+function ensureKeys(){
   const used=new Set(S.tasks.map(t=>taskCode(t.key)).filter(Boolean));
-  let n=S.keySeq||0;for(const t of S.tasks){if(t.key)continue;const k=t.title.trim().toLowerCase();if(!g[k]){do{g[k]='T-'+(++n)}while(used.has(g[k]));used.add(g[k])}t.key=g[k]}S.keySeq=n}
+  let n=S.keySeq||0,changed=false;
+  for(const t of S.tasks){if(t.key)continue;let key;do{key='T-'+(++n)}while(used.has(key));used.add(key);t.key=key;changed=true}
+  S.keySeq=n;
+  if(changed){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+}
 function columnScrollKey(col){
   return col.hasAttribute('data-st')?'status:'+col.dataset.st:
     col.classList.contains('todo')?'todo':'day:'+col.dataset.day;
 }
 function render(){
   if(!S.f7&&Array.isArray(S.fold)){S.fold[7]=S.fold[5]||0;S.fold[5]=0;S.fold[6]=S.fold[6]||0}S.f7=1; // chuyển chỉ số cột Todo 5 → 7 khi thêm T7, CN
-  setTimeout(peekProps);ensureTags();dedupeKeys();ensureKeys();syncDays();migrateOrder();
+  setTimeout(peekProps);ensureTags();ensureKeys();syncDays();migrateOrder();
   // Đồng bộ các task cũ: nếu toàn bộ subtask đã hoàn thành thì task cha cũng hoàn thành.
   S.tasks.forEach(t=>{if(t.chk?.length)ckSync(t)});
   renderFilter();renderWeek();
@@ -2846,7 +2847,7 @@ $('board').addEventListener('click',e=>{
   const mb=e.target.closest('[data-menu]');if(mb){openMenu(mb);return}
   const row=e.target.closest('.todo .row[data-key]');
   if(row&&!e.target.closest('button,a,input')){const ch=e.target.closest('[data-tid]');let t=ch&&T(ch.dataset.tid);
-    if(!t){const g=S.tasks.filter(x=>(S.view!=='day'?inView(x):dayRangeMatch(x)&&pass(x))&&x.title.trim().toLowerCase()===row.dataset.key);t=g.find(x=>x.status!=='done'&&x.date===iso(new Date()))||g.find(x=>x.status!=='done')||g[0]}
+    if(!t){const g=S.tasks.filter(x=>(S.view!=='day'?inView(x):dayRangeMatch(x)&&pass(x))&&taskGroupKey(x)===row.dataset.key);t=g.find(x=>x.status!=='done'&&x.date===iso(new Date()))||g.find(x=>x.status!=='done')||g[0]}
     if(t)openEdit(t);return}
   const dfb=e.target.closest('[data-dfold]'),dop=e.target.closest('[data-dopen]');
   if(dfb||dop){S.dfold=S.dfold||{};if(dfb)S.dfold[dfb.dataset.dfold]=1;else delete S.dfold[dop.dataset.dopen];save();render();return}
@@ -2896,11 +2897,11 @@ function addTaskFromSlot(input,date,period){
   const typed=/^\[?([A-Z][A-Z0-9]*-\d+[A-Z]*)\]?(?:\s*[:–—|]\s*|\s+|$)(.*)$/i.exec(value);
   const key=typed?taskCode(typed[1]):'';
   const title=typed?(typed[2].trim()||key):value;
-  const existing=S.tasks.filter(t=>key?taskCode(t.key)===key:normalizeTaskSearch(t.title)===normalizeTaskSearch(title));
+  const existing=key?S.tasks.filter(t=>taskCode(t.key)===key):[];
   if(existing.length){
     const sameDate=existing.find(t=>t.date===date);
     if(sameDate){openEdit(sameDate);return false}
-    schedule(existing[0].title.trim().toLowerCase(),date,period);return false;
+    schedule(taskGroupKey(existing[0]),date,period);return false;
   }
   addScheduledTask({title,...(key?{key}:{})},date,period,0);
   return true;
@@ -2911,7 +2912,7 @@ function periodDropDate(){
 }
 function dropTodoInPeriod(key,column,y){
   const date=periodDropDate(),slot=column.dataset.period;
-  const matches=S.tasks.filter(task=>task.title.trim().toLowerCase()===key&&pass(task));
+  const matches=S.tasks.filter(task=>taskGroupKey(task)===key&&pass(task));
   const task=matches.find(t=>t.date===date&&t.status!=='done')||matches.find(t=>!t.date&&t.status!=='done');
   if(!task){schedule(key,date,slot);return}
   const unscheduled=!task.date;
@@ -3552,7 +3553,7 @@ $('eX').onclick=closeEdit;
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeEdit()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editing)closeEdit()});
 $('ef').onsubmit=e=>{e.preventDefault();const t=editing;if(!t)return;
-  {const old=t.title.trim().toLowerCase(),nt=$('eT').value.trim();if(nt&&nt!==t.title){S.tasks.forEach(x=>{if(x!==t&&x.title.trim().toLowerCase()===old)x.title=nt})}}
+  {const nt=$('eT').value.trim();if(nt&&nt!==t.title)ckGroup(t).forEach(x=>{x.title=nt})}
   t.title=$('eT').value.trim()||t.title;t.est=$('eE').value.trim()?(parseEst($('eE').value)||t.est):0;t.date=$('eD').value||null;t.urg=+$('eU').value;
   const sm=Math.max(0,+$('eS').value||0)*60e3,run=!!t.runFrom;if(t.spent!==sm)t.actualTimeEdited=true;t.spent=sm;if(run)beginRun(t);
   touch();save();closeEdit();render()};
@@ -3635,7 +3636,7 @@ const linkify=v=>esc(v).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]|www\.[^\s<
 function pkView(){const v=$('pkD').value,ed=document.activeElement===$('pkD');$('pkDv').hidden=ed||!v.trim();$('pkD').hidden=!ed&&!!v.trim();if(!$('pkDv').hidden)$('pkDv').innerHTML=linkify(v)}
 $('pkDv').addEventListener('click',e=>{if(e.target.closest('a'))return;$('pkDv').hidden=true;$('pkD').hidden=false;$('pkD').focus();});
 $('pkD').addEventListener('blur',()=>setTimeout(pkView,0));
-const ckGroup=t=>{const k=t.key,ti=t.title.trim().toLowerCase();return S.tasks.filter(x=>k?x.key===k:x.title.trim().toLowerCase()===ti)};
+const ckGroup=t=>S.tasks.filter(x=>taskGroupKey(x)===taskGroupKey(t));
 const ckDays=extra=>{const a=new Set(extra.map(d=>d||''));const m=viewMon();for(let i=0;i<14;i++)a.add(iso(addD(m,i)));a.add(iso(new Date()));return [...a].filter(d=>d).sort().concat([''])};
 const ckRef=id=>{
   if(!id)return null;
@@ -3708,7 +3709,7 @@ const pkCfOff=()=>{$('pkCf').hidden=true;$('pkS').hidden=false;$('pkDel').hidden
 $('pkCfN').onclick=pkCfOff;
 $('pkCfY').onclick=()=>{const t=T(peekT);pkCfOff();if(!t)return;editing=t;peekT=null;$('peek').hidden=true;document.body.classList.remove('pkon');$('eDel').onclick()};
 $('pkT').addEventListener('input',e=>{autoH(e.target);const t=T(peekT);if(!t)return;const nt=e.target.value.replace(/\n/g,' ');if(!nt.trim())return;
-  const old=t.title.trim().toLowerCase();S.tasks.forEach(x=>{if(x!==t&&x.title.trim().toLowerCase()===old)x.title=nt.trim()});t.title=nt.trim();pkSave()});
+  ckGroup(t).forEach(x=>{x.title=nt.trim()});pkSave()});
 $('pkT').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('pkDv').hidden=true;$('pkD').hidden=false;$('pkD').focus()}});
 $('pkD').addEventListener('input',e=>{const t=T(peekT);if(!t)return;ckGroup(t).forEach(x=>x.desc=e.target.value);pkSave(false)});
 $('pkP').addEventListener('change',e=>{const t=T(peekT);if(!t)return;const id=e.target.id,v=e.target.value;
@@ -3731,17 +3732,17 @@ function bulkRows(){
   const seen=new Set();
   return bulkParse($('bkT').value).map(row=>{
     const title=normalizeTaskSearch(row.title);
-    const identity=row.key?'code:'+row.key:'title:'+title;
-    const dup=seen.has(identity);
-    seen.add(identity);
-    const ex=dup?null:row.key?keyTask(row.key):S.tasks.find(t=>normalizeTaskSearch(t.title)===title);
+    const identity=row.key?'code:'+row.key:null;
+    const dup=!!identity&&seen.has(identity);
+    if(identity)seen.add(identity);
+    const ex=dup?null:row.key?keyTask(row.key):null;
     return {...row,dup,ex,same:!!ex&&(normalizeTaskSearch(ex.title)===title||row.title===row.key)};
   });
 }
 function bulkPrev(){const R=bulkRows();let add=0,cf=0;
   $('bkP').innerHTML=R.map(x=>{if(x.dup)return `<div class="bw"><span class="tkey">${esc(x.key)}</span><span>${esc(x.title)}<em>Trùng với dòng phía trên — bỏ qua</em></span></div>`;
     if(x.ex){cf++;const c=bulkCh[x.key]||'keep';if(c==='rep'&&!x.same)add+=0;
-      return `<div class="bw cf"><span class="tkey">${esc(x.key)}</span><span><b>Đã có task này:</b> “${esc(x.ex.title)}” (${whereT(x.ex)})${x.same?'<em>Cùng tên — sẽ bỏ qua, không tạo trùng</em>':`<select data-bk="${esc(x.key)}"><option value="keep"${c==='keep'?' selected':''}>Giữ nguyên task cũ, bỏ qua dòng này</option><option value="rep"${c==='rep'?' selected':''}>Đổi tên task cũ thành “${esc(x.title)}”</option></select>`}</span></div>`}
+      return `<div class="bw cf"><span class="tkey">${esc(x.key)}</span><span><b>Đã có task này:</b> “${esc(x.ex.title)}” (${whereT(x.ex)})${x.same?'<em>Mã đã tồn tại — giữ nguyên task cũ</em>':`<select data-bk="${esc(x.key)}"><option value="keep"${c==='keep'?' selected':''}>Giữ nguyên task cũ, bỏ qua dòng này</option><option value="rep"${c==='rep'?' selected':''}>Đổi tên task cũ thành “${esc(x.title)}”</option></select>`}</span></div>`}
     add++;return `<div><span class="tkey">${x.key?esc(x.key):'tự tạo'}</span><span>${esc(x.title)}</span></div>`}).join('');
   $('bkOk').textContent=add?'Thêm '+add+' task'+(cf?' · xử lý '+cf+' trùng':''):cf?'Xử lý '+cf+' task trùng':'Thêm';$('bkOk').disabled=!R.length}
 function openBulk(k){bulkCol=k;bulkCh={};$('bkH').textContent='Nhập nhiều task vào '+(k===TODO||k<0?'Todo':DAYS[k]);$('bkT').value='';bulkPrev();$('bulk').classList.add('on');setTimeout(()=>$('bkT').focus(),30)}
@@ -3751,14 +3752,14 @@ $('bkX').onclick=()=>$('bulk').classList.remove('on');
 $('bulk').addEventListener('click',e=>{if(e.target.id==='bulk')$('bulk').classList.remove('on')});
 $('bkf').onsubmit=e=>{e.preventDefault();const R=bulkRows();if(!R.length)return;let o=now();
   for(const x of R){if(x.dup)continue;
-    if(x.ex){if(!x.same&&bulkCh[x.key]==='rep'){const old=x.ex.title.trim().toLowerCase();S.tasks.forEach(t=>{if(t.key===x.key||t.title.trim().toLowerCase()===old)t.title=x.title})}continue}
+    if(x.ex){if(!x.same&&bulkCh[x.key]==='rep'){ckGroup(x.ex).forEach(t=>{t.title=x.title})}continue}
     const nt={id:uid(),title:x.title,est:0,urg:1,day:-1,status:'todo',startAt:null,endAt:null,spent:0,runFrom:null,order:o++};if(x.key)nt.key=x.key;
     if(bulkCol===TODO||bulkCol<0)S.tasks.push(nt);else{setDay(nt,bulkCol);S.tasks.push(nt)}}
   $('bulk').classList.remove('on');touch();save();render()};
 // xếp task từ Todo vào ngày
 let pend=null;
 function schedule(key,date,calendarSlot){
-  const g=S.tasks.filter(t=>t.title.trim().toLowerCase()===key);if(!g.length)return;
+  const g=S.tasks.filter(t=>taskGroupKey(t)===key);if(!g.length)return;
   if(g.some(t=>t.date===date&&t.status!=='done'))return; // đã có ở ngày đó
   const free=g.find(t=>!t.date&&t.status==='todo'&&!t.spent)||g.find(t=>t.date&&t.date<iso(monday())&&t.status!=='done');
   pend={g,date,free,calendarSlot};
@@ -3791,7 +3792,7 @@ $('sf').onsubmit=e=>{e.preventDefault();if(!pend)return;const {g,date,free,calen
   touch();save();closeS();render()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pend)closeS()});
 // bấm Start ở Todo: luôn tính cho hôm nay — dùng task của hôm nay, hoặc kéo task chưa xếp/trễ sang hôm nay, hoặc tạo task mới cho hôm nay
-function startToday(key){const td=iso(new Date()),g=S.tasks.filter(t=>t.title.trim().toLowerCase()===key);if(!g.length)return;
+function startToday(key){const td=iso(new Date()),g=S.tasks.filter(t=>taskGroupKey(t)===key);if(!g.length)return;
   let t=g.find(x=>x.date===td&&x.status!=='done');
   if(!t){t=g.find(x=>x.status!=='done'&&(!x.date||x.date<td));if(t){t.date=td;t.order=now()}}
   if(!t){const s0=g[0];t={id:uid(),title:s0.title,key:s0.key,desc:s0.desc,deadline:s0.deadline,est:s0.est||0,urg:s0.urg,tags:[...(s0.tags||[])],date:td,day:-1,status:'todo',startAt:null,endAt:null,spent:0,runFrom:null,order:now()};S.tasks.push(t)}
@@ -4252,7 +4253,6 @@ const FIREBASE_CONFIG={apiKey:'AIzaSyDgbkLCZsH7VfGohlvPcMg7htmjU7IkbdY',authDoma
   }catch(error){document.body.classList.remove('auth-sync');console.warn('Firebase không tải được, dùng lưu trong trình duyệt.',error)}
 }
 </script>
-
 <script type="module">
 // Google Calendar uses the same Firebase Google sign-in as the app, with incremental Calendar scopes.
 const GC_FIREBASE={apiKey:'AIzaSyDgbkLCZsH7VfGohlvPcMg7htmjU7IkbdY',authDomain:'giang-8afff.firebaseapp.com',projectId:'giang-8afff',storageBucket:'giang-8afff.firebasestorage.app',messagingSenderId:'562718248765',appId:'1:562718248765:web:142e7923117bd359c6bf54'};
@@ -4352,7 +4352,6 @@ try{
 }catch(error){gcSay('Calendar API chưa sẵn sàng: '+error.message)}
 window.__calendarSyncTasks=state=>{if(!gcToken||!state?.calendarSync?.calendarId)return;clearTimeout(gcDebounce);gcDebounce=setTimeout(()=>gcSyncTasks(state,state.calendarSync.calendarId).then(()=>gcPersist(state)).catch(error=>gcSay('Không cập nhật task lên lịch: '+error.message)),1800)};
 </script>
-
 <div id="yt" aria-hidden="true"></div>
 <div class="gate" id="gate"><div class="box">
   <svg viewBox="-50 -56 100 106" width="64" height="64" style="margin:0 auto"><use href="#tom" class="tm"/></svg>
@@ -4463,7 +4462,39 @@ setInterval(()=>{if(panel.hidden)return;const t=S.tasks.find(t=>t.runFrom),x=doc
 (()=>{const board=document.getElementById('board'),key='work-column-widths-v18';let widths={};try{widths=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}const clamp=n=>Math.max(220,Math.min(1000,n));const ident=c=>c.classList.contains('todo')?'todo':c.dataset.st!==undefined?'status:'+c.dataset.st:c.dataset.period!==undefined?'period:'+c.dataset.period:'day:'+c.dataset.day;const persist=()=>{try{localStorage.setItem(key,JSON.stringify(widths))}catch{}};function install(){board.querySelectorAll(':scope > .col[data-day],:scope > .col[data-st],:scope > .col[data-period]').forEach(c=>{if(c.matches('.min,.dfold'))return;const id=ident(c);if(Number.isFinite(widths[id]))c.style.setProperty('--col-custom-width',clamp(widths[id])+'px');if(c.querySelector(':scope > .column-resizer'))return;const h=document.createElement('span');h.className='column-resizer';h.tabIndex=0;h.setAttribute('role','separator');h.setAttribute('aria-orientation','vertical');h.setAttribute('aria-label','Kéo để đổi chiều rộng cột; nhấn đúp để đặt lại');h.draggable=false;h.addEventListener('dragstart',e=>e.preventDefault());const apply=n=>{widths[id]=clamp(n);c.style.setProperty('--col-custom-width',widths[id]+'px');h.setAttribute('aria-valuenow',String(widths[id]))};h.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();const x=e.clientX,w=c.getBoundingClientRect().width;h.setPointerCapture(e.pointerId);h.classList.add('resizing');const move=ev=>apply(w+ev.clientX-x);const end=()=>{h.removeEventListener('pointermove',move);h.classList.remove('resizing');persist()};h.addEventListener('pointermove',move);h.addEventListener('lostpointercapture',end,{once:true})});h.addEventListener('dblclick',e=>{e.stopPropagation();delete widths[id];c.style.removeProperty('--col-custom-width');persist()});h.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();apply(c.getBoundingClientRect().width+(e.key==='ArrowRight'?20:-20));persist()}});c.append(h)})}new MutationObserver(install).observe(board,{childList:true});install()})();
 </script>
 <script id="header-actions-v20">
-(()=>{const settings=document.getElementById('headerSettings'),avatar=document.getElementById('previewAvatar');settings.onclick=()=>{if(document.body.classList.contains('pd-open')||S.view==='journal'||S.view==='stat'||S.view==='cal'){document.querySelector('.work-nav [data-work-view="task"]')?.click();S.view='board';save();render()}if(S.pmin){S.pmin=false;save();render()}if(document.getElementById('cfg').hidden)document.getElementById('pCfg').click();document.getElementById('cfg').scrollIntoView({block:'nearest'})};avatar.onclick=()=>{document.querySelector('#acct .av')?.click()}})();
+(()=>{
+ const settings=document.getElementById('headerSettings'),avatar=document.getElementById('previewAvatar');
+ const syncButton=open=>{
+   settings.setAttribute('aria-expanded',String(open));
+   settings.setAttribute('aria-label',open?'Đóng cài đặt':'Mở cài đặt');
+   settings.title=open?'Đóng cài đặt':'Mở cài đặt';
+ };
+ const openContents=()=>{
+   S.pmin=false; S.cfgOpen=true;
+   document.getElementById('cfg').hidden=false;
+   document.getElementById('pCfg').setAttribute('aria-expanded','true');
+   save(); render();
+   setTimeout(()=>{try{renderPile()}catch{}},50);
+ };
+ const setPanel=open=>{
+   document.body.classList.toggle('pomo-panel-open',open);
+   syncButton(open);
+   if(open)openContents();
+ };
+ settings.onclick=()=>{
+   if(matchMedia('(max-width:760px)').matches){
+     if(document.body.classList.contains('focus-on')){window.mobileFocus?.close();syncButton(false)}
+     else {openContents();window.mobileFocus?.open();syncButton(true)}
+     return;
+   }
+   setPanel(!document.body.classList.contains('pomo-panel-open'));
+ };
+ document.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&document.body.classList.contains('pomo-panel-open')){setPanel(false);settings.focus()}
+ });
+ matchMedia('(max-width:760px)').addEventListener('change',()=>setPanel(false));
+ avatar.onclick=()=>{document.querySelector('#acct .av')?.click()};
+})();
 </script>
 <dialog id="sheetAddDialog"><form method="dialog"><b>Thêm lần ghi giờ</b><div><select required aria-label="Chọn task"></select></div><button value="cancel" formnovalidate>Hủy</button> <button value="ok">Tiếp tục</button></form></dialog>
 <style id="timesheet-inline-edit">.ts-cell-edit{border:0;background:transparent;color:inherit;font:inherit;min-width:38px;padding:5px 7px;border-radius:6px;cursor:pointer}.ts-cell-edit:hover,.ts-cell-edit:focus-visible{background:var(--bg);outline:1px solid var(--acc)}.ts-inline-edit{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.ts-inline-edit input{width:66px;min-width:0;padding:5px 4px;border:1px solid var(--acc);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;text-align:center}.ts-inline-edit button{width:25px;height:26px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer}.ts-inline-edit button[data-ts-save]{color:#16834a}.ts-inline-edit button[data-ts-cancel]{color:#c33}.ts-inline-edit input:focus{outline:2px solid color-mix(in srgb,var(--acc) 25%,transparent)}</style>
@@ -4844,7 +4875,7 @@ body.fixv .tgrid{max-height:100%}
   const tgTask=(el,id)=>{const t=S.tasks[+el.closest('[data-tg-i]')?.dataset.tgI];return t&&t.id===id?t:T(id)};
   board.addEventListener('dragstart',e=>{if(S.view!=='time')return;const row=e.target.closest?.('.col.todo .row[data-key]');if(row)drag={key:row.dataset.key,dy:12,h:hh()}},true);
   $('sf').addEventListener('submit',()=>{if(!pend||Date.now()-pend.at>5*60e3){pend=null;return}const p=pend;pend=null;
-    const t=S.tasks.find(x=>x.title.trim().toLowerCase()===p.key&&x.date===p.date&&x.status!=='done');if(t){t.calTime=p.m;t.calPeriod=p.period;touch();save();render()}});
+    const t=S.tasks.find(x=>taskGroupKey(x)===p.key&&x.date===p.date&&x.status!=='done');if(t){t.calTime=p.m;t.calPeriod=p.period;touch();save();render()}});
   const periodAt=m=>{const p=workHours().findIndex(([a,b])=>m>=clockMinutes(a)&&m<clockMinutes(b));return calendarPeriods[p<0?(m<clockMinutes(workHours()[0][0])?0:2):p][0]};
   document.addEventListener('dragstart',e=>{const result=e.target.closest('[data-search-id]');if(!result)return;const task=T(result.dataset.searchId);if(!task)return;const sub=result.dataset.quickSub, item=sub===undefined?task:task.chk?.[+sub];if(!item)return;const height=Math.max(30,(sub===undefined?taskEstimate(task):(+item.e||.5))*hh());drag={id:task.id,i:S.tasks.indexOf(task),sub,quick:result.dataset.quickSearch==='1',dy:0,h:height};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',task.id)},true);
   document.addEventListener('dragend',()=>{if(drag){drag=null;board.querySelector('.tg-ghost')?.remove()}},true);
@@ -4853,7 +4884,7 @@ body.fixv .tgrid{max-height:100%}
   board.addEventListener('dragover',e=>{if(!drag||!inGrid(e))return;e.stopPropagation();const s=slotAt(e);if(!s)return;e.preventDefault();let gh=board.querySelector('.tg-ghost');if(!gh){gh=document.createElement('div');gh.className='tg-ghost'}if(gh.parentElement!==s.col)s.col.append(gh);gh.style.top=s.y+'px';gh.style.height=drag.h+'px';gh.textContent=fmt(s.m)},true);
   board.addEventListener('drop',e=>{if(!drag||!inGrid(e))return;e.stopPropagation();e.preventDefault();const s=slotAt(e),key=drag.key,subIndex=drag.sub,quick=drag.quick,t=key?null:(S.tasks[drag.i]?.id===drag.id?S.tasks[drag.i]:T(drag.id));drag=null;board.querySelector('.tg-ghost')?.remove();
     if(key){if(!s)return;const date=s.col.dataset.date,period=periodAt(s.m);dragKey=null;
-      const existing=S.tasks.find(x=>x.title.trim().toLowerCase()===key&&x.date===date&&x.status!=='done');
+      const existing=S.tasks.find(x=>taskGroupKey(x)===key&&x.date===date&&x.status!=='done');
       if(existing){existing.calTime=s.m;existing.calPeriod=period;touch();save();render()}else{pend={key,date,m:s.m,period,at:Date.now()};schedule(key,date,period)}
       return}
     if(!s||!t||t.calendarMeeting)return render();
@@ -5104,13 +5135,13 @@ body.auth-sync::after{content:"Đang đồng bộ…";position:fixed;top:8px;lef
   function tick(){const t=running();$('focusTitle').textContent=t?headerTimerState(t).label:(S.tasks.find(x=>x.id===S.pomo.taskId)?.title||'Pomodoro');$('focusClock').textContent=t?headerTimerState(t).clock:'';$('focusStop').hidden=!t}
   let timer=null;
   function openFocus(){if(!mq.matches)return;closeSheet();body.classList.add('focus-on');$('focusBar').hidden=false;tick();clearInterval(timer);timer=setInterval(tick,1000);setTimeout(()=>{try{renderPile()}catch{}},80)}
-  function closeFocus(){body.classList.remove('focus-on');$('focusBar').hidden=true;clearInterval(timer)}
+  function closeFocus(){body.classList.remove('focus-on');$('focusBar').hidden=true;clearInterval(timer);$('headerSettings').setAttribute('aria-expanded','false');$('headerSettings').setAttribute('aria-label','Mở cài đặt');$('headerSettings').title='Mở cài đặt'}
   window.mobileFocus={open:openFocus,close:closeFocus};
   $('focusMin').onclick=closeFocus;
   $('focusStop').onclick=()=>{const t=running();if(t){stopTask(t);touch();save();render()}closeFocus()};
-  const st=startTask;startTask=function(t){const r=st.apply(this,arguments);if(mq.matches&&!body.classList.contains('auth-sync'))setTimeout(openFocus,0);return r};
+  // Starting a task never opens the panel automatically.
   $('headerTimer').addEventListener('click',e=>{if(mq.matches&&e.target.closest('#headerTimerDetail')){e.stopPropagation();openFocus()}},true);
-  $('headerSettings').addEventListener('click',()=>{if(mq.matches&&S.view!=='journal'&&S.view!=='stat'){openFocus();setTimeout(()=>$('cfg').scrollIntoView({block:'start'}),120)}});
+  // Settings toggling is managed by header-actions-v20.
 
   place();badge();
   (mq.addEventListener?mq.addEventListener('change',()=>{place();render()}):mq.addListener(place));
@@ -5640,7 +5671,7 @@ body.auth-sync::after{content:"Đang đồng bộ…";position:fixed;top:8px;lef
 document.addEventListener('focusin',e=>{if(e.target.matches('#pkP select,#pkCk select'))e.target.dataset.p2Editing='1'});
 document.addEventListener('focusout',e=>{if(e.target.matches('#pkP select,#pkCk select'))delete e.target.dataset.p2Editing});
 document.addEventListener('change',e=>{const el=e.target;if(!el.matches('select[data-p2-task-status],select[data-p2-sub-status]'))return;e.stopImmediatePropagation();delete el.dataset.p2Editing;const t=T(el.dataset.p2TaskStatus||el.dataset.p2Owner),k=el.value;if(!t||!STN[k])return;if(el.hasAttribute('data-p2-sub-status')){setSubCompletionStatus(t,Number(el.dataset.p2SubStatus),k)}else if(peekOccDate&&t.repeat){t.repeatState=t.repeatState||{};t.repeatState[peekOccDate]={...(t.repeatState[peekOccDate]||{}),status:k};touch();save();render()}else setStatus(t,k);el.blur();},true);
-</script><style>#board .p2-backlog.min{flex:0 0 56px!important;min-width:56px!important;width:56px!important;cursor:pointer}</style><script>(()=>{function toggle(e){const el=e.target.closest('[data-p2-backlog-toggle]');if(!el)return;if(e.type==='keydown'&&(el.tagName==='BUTTON'||!['Enter',' '].includes(e.key)))return;e.preventDefault();e.stopPropagation();S.p2BacklogFold=!S.p2BacklogFold;save();render()}document.addEventListener('click',toggle,true);document.addEventListener('keydown',toggle,true)})();</script><style>#cal .p2-backlog{flex:0 0 220px;min-width:220px;align-self:flex-start}#cal .p2-backlog.min{flex:0 0 56px;min-width:56px} .p2-backlog [draggable=true]{cursor:grab}</style><script>(()=>{let carry=null;const clear=()=>{carry=null;document.querySelectorAll('.p2-carry-over').forEach(e=>e.classList.remove('p2-carry-over'))};const target=e=>e.target.closest('.tg-col,.cc,.col[data-day],.col[data-st],.col[data-period]');document.addEventListener('dragstart',e=>{const col=e.target.closest('.p2-backlog');if(!col)return;const sub=e.target.closest('[data-sub]'),row=e.target.closest('[data-p2-carry]');if(!sub&&!row)return;const ref=sub?ckRef(sub.dataset.sub):null;carry={id:ref?ref.o.id:row.dataset.p2Carry,i:ref?ref.i:null};e.stopPropagation();e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData('text/plain',carry.id)},true);document.addEventListener('dragover',e=>{if(!carry||!target(e))return;e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='copy'},true);document.addEventListener('drop',e=>{if(!carry)return;const c=target(e);if(!c)return;e.preventDefault();e.stopPropagation();const src=T(carry.id),i=carry.i;clear();if(!src)return;const date=c.dataset.date||(c.dataset.day!==undefined?(+c.dataset.day<0?null:dayDate(+c.dataset.day)):periodDropDate());const st=c.dataset.st,period=c.dataset.period||e.target.closest('[data-cal-period]')?.dataset.calPeriod;let t=S.tasks.find(x=>x!==src&&x.date===date&&(x.p2Origin||x.id)===(src.p2Origin||src.id));if(!t){t={id:uid(),p2Origin:src.p2Origin||src.id,key:src.key,title:src.title,desc:src.desc,tags:[...(src.tags||[])],urg:src.urg,deadline:src.deadline,date,day:-1,order:now(),status:st||stOf(src),est:i===null?src.est:0,spent:0,runFrom:null,startAt:null,endAt:null,chk:[]};S.tasks.push(t)}const copy=(x,j)=>{const origin=x.p2Origin||src.id+':'+j;if(t.chk.some(y=>y.p2Origin===origin))return; t.chk.push({t:x.t,e:x.e,d:false,st:st||subSt(src,x,j),p2Origin:origin})};if(i===null){t.p2WholeCarry=true;src.p2BacklogManual=false;}if(i===null)(src.chk||[]).forEach((x,j)=>{if(['todo','doing'].includes(subSt(src,x,j)))copy(x,j)});else if(src.chk?.[i])copy(src.chk[i],i);if(st)t.status=st;if(period)t.calPeriod=period;if(c.classList.contains('tg-col')){const g=c.closest('.tgrid'),h=c.getBoundingClientRect(),first=+g.dataset.first;const m=Math.max(0,Math.min(1425,Math.round((first+(e.clientY-h.top)/(parseFloat(getComputedStyle(g).getPropertyValue('--tg-hour-px'))||60)*60)/15)*15));t.calTime=m}touch();save();render()},true);document.addEventListener('dragend',clear,true)})();</script><script>(()=>{let item=null;document.addEventListener('dragstart',e=>{if(e.target.closest('.p2-backlog'))return;const sub=e.target.closest('[data-sub],[data-cal-sub]'),ev=e.target.closest('[data-tg]'),card=e.target.closest('.card[data-id],.ct[data-id]'),row=e.target.closest('.row[data-key]');let ref=sub?ckRef(sub.dataset.sub||sub.dataset.calSub):null;const t=ref?.o||(ev?T(ev.dataset.tg):card?T(card.dataset.id):row?S.tasks.find(x=>x.title.trim().toLowerCase()===row.dataset.key&&x.status!=='done'):null);item=t?{id:t.id,i:ref?.i??(ev?.dataset.tgSub!==undefined?+ev.dataset.tgSub:null)}:null},true);document.addEventListener('dragover',e=>{if(item&&e.target.closest('.p2-backlog')){e.preventDefault();e.stopPropagation()}},true);document.addEventListener('drop',e=>{if(!item||!e.target.closest('.p2-backlog'))return;e.preventDefault();e.stopPropagation();const t=T(item.id);item=null;if(!t||!['todo','doing'].includes(stOf(t)))return;t.p2BacklogManual=true;touch();save();render()},true);document.addEventListener('dragend',()=>{item=null},true)})();</script><style>/* Calendar: explicit three-column layout including backlog */@media(min-width:1001px){#cal.cal{grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto;align-items:start}#cal>.ctodo{grid-column:1;grid-row:1;width:230px;min-width:0;box-sizing:border-box}#cal>.ctodo.min{width:52px}#cal>.p2-backlog{grid-column:2;grid-row:1;width:220px;min-width:220px;box-sizing:border-box}#cal>.p2-backlog.min{width:56px!important;min-width:56px!important;padding:12px 0!important}#cal>.cg{grid-column:3;grid-row:1;min-width:0;width:100%;box-sizing:border-box}}@media(max-width:1000px){#cal.cal{grid-template-columns:minmax(0,1fr)}#cal>.p2-backlog{width:100%;min-width:0;box-sizing:border-box}#cal>.cg{min-width:0}}</style>
+</script><style>#board .p2-backlog.min{flex:0 0 56px!important;min-width:56px!important;width:56px!important;cursor:pointer}</style><script>(()=>{function toggle(e){const el=e.target.closest('[data-p2-backlog-toggle]');if(!el)return;if(e.type==='keydown'&&(el.tagName==='BUTTON'||!['Enter',' '].includes(e.key)))return;e.preventDefault();e.stopPropagation();S.p2BacklogFold=!S.p2BacklogFold;save();render()}document.addEventListener('click',toggle,true);document.addEventListener('keydown',toggle,true)})();</script><style>#cal .p2-backlog{flex:0 0 220px;min-width:220px;align-self:flex-start}#cal .p2-backlog.min{flex:0 0 56px;min-width:56px} .p2-backlog [draggable=true]{cursor:grab}</style><script>(()=>{let carry=null;const clear=()=>{carry=null;document.querySelectorAll('.p2-carry-over').forEach(e=>e.classList.remove('p2-carry-over'))};const target=e=>e.target.closest('.tg-col,.cc,.col[data-day],.col[data-st],.col[data-period]');document.addEventListener('dragstart',e=>{const col=e.target.closest('.p2-backlog');if(!col)return;const sub=e.target.closest('[data-sub]'),row=e.target.closest('[data-p2-carry]');if(!sub&&!row)return;const ref=sub?ckRef(sub.dataset.sub):null;carry={id:ref?ref.o.id:row.dataset.p2Carry,i:ref?ref.i:null};e.stopPropagation();e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData('text/plain',carry.id)},true);document.addEventListener('dragover',e=>{if(!carry||!target(e))return;e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='copy'},true);document.addEventListener('drop',e=>{if(!carry)return;const c=target(e);if(!c)return;e.preventDefault();e.stopPropagation();const src=T(carry.id),i=carry.i;clear();if(!src)return;const date=c.dataset.date||(c.dataset.day!==undefined?(+c.dataset.day<0?null:dayDate(+c.dataset.day)):periodDropDate());const st=c.dataset.st,period=c.dataset.period||e.target.closest('[data-cal-period]')?.dataset.calPeriod;let t=S.tasks.find(x=>x!==src&&x.date===date&&(x.p2Origin||x.id)===(src.p2Origin||src.id));if(!t){t={id:uid(),p2Origin:src.p2Origin||src.id,key:src.key,title:src.title,desc:src.desc,tags:[...(src.tags||[])],urg:src.urg,deadline:src.deadline,date,day:-1,order:now(),status:st||stOf(src),est:i===null?src.est:0,spent:0,runFrom:null,startAt:null,endAt:null,chk:[]};S.tasks.push(t)}const copy=(x,j)=>{const origin=x.p2Origin||src.id+':'+j;if(t.chk.some(y=>y.p2Origin===origin))return; t.chk.push({t:x.t,e:x.e,d:false,st:st||subSt(src,x,j),p2Origin:origin})};if(i===null){t.p2WholeCarry=true;src.p2BacklogManual=false;}if(i===null)(src.chk||[]).forEach((x,j)=>{if(['todo','doing'].includes(subSt(src,x,j)))copy(x,j)});else if(src.chk?.[i])copy(src.chk[i],i);if(st)t.status=st;if(period)t.calPeriod=period;if(c.classList.contains('tg-col')){const g=c.closest('.tgrid'),h=c.getBoundingClientRect(),first=+g.dataset.first;const m=Math.max(0,Math.min(1425,Math.round((first+(e.clientY-h.top)/(parseFloat(getComputedStyle(g).getPropertyValue('--tg-hour-px'))||60)*60)/15)*15));t.calTime=m}touch();save();render()},true);document.addEventListener('dragend',clear,true)})();</script><script>(()=>{let item=null;document.addEventListener('dragstart',e=>{if(e.target.closest('.p2-backlog'))return;const sub=e.target.closest('[data-sub],[data-cal-sub]'),ev=e.target.closest('[data-tg]'),card=e.target.closest('.card[data-id],.ct[data-id]'),row=e.target.closest('.row[data-key]');let ref=sub?ckRef(sub.dataset.sub||sub.dataset.calSub):null;const t=ref?.o||(ev?T(ev.dataset.tg):card?T(card.dataset.id):row?S.tasks.find(x=>taskGroupKey(x)===row.dataset.key&&x.status!=='done'):null);item=t?{id:t.id,i:ref?.i??(ev?.dataset.tgSub!==undefined?+ev.dataset.tgSub:null)}:null},true);document.addEventListener('dragover',e=>{if(item&&e.target.closest('.p2-backlog')){e.preventDefault();e.stopPropagation()}},true);document.addEventListener('drop',e=>{if(!item||!e.target.closest('.p2-backlog'))return;e.preventDefault();e.stopPropagation();const t=T(item.id);item=null;if(!t||!['todo','doing'].includes(stOf(t)))return;t.p2BacklogManual=true;touch();save();render()},true);document.addEventListener('dragend',()=>{item=null},true)})();</script><style>/* Calendar: explicit three-column layout including backlog */@media(min-width:1001px){#cal.cal{grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto;align-items:start}#cal>.ctodo{grid-column:1;grid-row:1;width:230px;min-width:0;box-sizing:border-box}#cal>.ctodo.min{width:52px}#cal>.p2-backlog{grid-column:2;grid-row:1;width:220px;min-width:220px;box-sizing:border-box}#cal>.p2-backlog.min{width:56px!important;min-width:56px!important;padding:12px 0!important}#cal>.cg{grid-column:3;grid-row:1;min-width:0;width:100%;box-sizing:border-box}}@media(max-width:1000px){#cal.cal{grid-template-columns:minmax(0,1fr)}#cal>.p2-backlog{width:100%;min-width:0;box-sizing:border-box}#cal>.cg{min-width:0}}</style>
 
 
 <style id="tg-scale-click-fix">
@@ -5660,9 +5691,9 @@ document.addEventListener('change',e=>{const el=e.target;if(!el.matches('select[
   opacity: 1 !important;
 }
 </style>
-<style id="quick-backlog-v5">
+<style id="quick-backlog-v8">
 #board.tview>.p2-backlog:not(.min){flex:0 0 285px!important;width:285px!important;min-width:285px!important}
-#board.tview>.p2-backlog [hidden]{display:none!important}
+.p2-backlog [hidden]{display:none!important}
 .quick-backlog-search{padding:5px 0 3px;display:grid;gap:5px}
 .quick-backlog-input{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 8px;color:var(--mute)}
 .quick-backlog-input:focus-within{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
@@ -5681,18 +5712,39 @@ document.addEventListener('change',e=>{const el=e.target;if(!el.matches('select[
 </style>
 <script id="quick-backlog-events">
 (()=>{
- const board=document.getElementById('board');
+ const roots=[document.getElementById('board'),document.getElementById('cal')];
  function update(input){
    backlogQuery=input.value;
    const col=input.closest('.p2-backlog'),results=col.querySelector('[data-backlog-results]'),orig=col.querySelector('[data-backlog-original]'),clear=col.querySelector('[data-backlog-clear]');
    const active=!!backlogQuery.trim();results.hidden=!active;orig.hidden=active;clear.hidden=!backlogQuery;results.innerHTML=active?quickBacklogResults(backlogQuery):'';
  }
- board.addEventListener('input',e=>{if(e.target.matches('[data-backlog-query]'))update(e.target)});
- board.addEventListener('click',e=>{
-   if(e.target.closest('[data-backlog-clear]')){const input=e.target.closest('.p2-backlog').querySelector('[data-backlog-query]');input.value='';update(input);input.focus();return;}
-   const btn=e.target.closest('[data-quick-search]');if(btn){const t=T(btn.dataset.searchId);if(t)openPeek(t);}
- });
- board.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.matches('[data-backlog-query]')){e.target.value='';update(e.target);}});
+ for(const root of roots){
+   root.addEventListener('input',e=>{if(e.target.matches('[data-backlog-query]'))update(e.target)});
+   root.addEventListener('click',e=>{
+     if(e.target.closest('[data-backlog-clear]')){const input=e.target.closest('.p2-backlog').querySelector('[data-backlog-query]');input.value='';update(input);input.focus();return;}
+     const btn=e.target.closest('[data-quick-search]');if(btn){const t=T(btn.dataset.searchId);if(t)openPeek(t);}
+   });
+   root.addEventListener('keydown',e=>{if(e.target.matches('[data-backlog-query]')){
+     if(e.key==='Escape'){e.target.value='';update(e.target)}
+     if(e.key==='Enter'){const btn=e.target.closest('.p2-backlog').querySelector('[data-quick-search]');if(btn){e.preventDefault();btn.click()}}
+   }});
+ }
+ // Time-grid drag is already handled by its original document dragstart listener.
+ // Reuse the existing task/subtask drag state for the other views instead of adding another scheduler.
+ document.addEventListener('dragstart',e=>{
+   const btn=e.target.closest?.('[data-quick-search]');if(!btn||S.view==='time')return;
+   const t=T(btn.dataset.searchId);if(!t||t.calendarMeeting)return;
+   const i=btn.dataset.quickSub,sub=i!==undefined?t.chk?.[+i]:null;
+   if(i!==undefined&&!sub)return;
+   const ref=sub?t.id+':'+i:null;
+   if(S.view==='cal'){calId=t.id;calKey=null;calSub=ref}
+   else{dragKey=null;dragId=ref?null:t.id;dragSub=ref}
+   btn.classList.add('drag');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',ref||t.id);
+ },true);
+ document.addEventListener('dragend',e=>{
+   const btn=e.target.closest?.('[data-quick-search]');if(!btn)return;
+   btn.classList.remove('drag');dragId=dragKey=dragSub=calId=calKey=calSub=null;
+ },true);
 })();
 </script>
 
@@ -5756,5 +5808,17 @@ document.addEventListener('change',e=>{const el=e.target;if(!el.matches('select[
  </div>
 </dialog>
 
+<style id="calendar-panel-v6">
+/* One toolbar gear, with no collapsed rail or reserved space. */
+body:not(.pomo-panel-open):not(.focus-on) #pomo{display:none!important}
+#headerSettings[aria-expanded="true"]{color:var(--acc);border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+#pomo #pMin,#pomo #pCfg{display:none!important}
+@media(min-width:761px){
+  body.pomo-panel-open #pomo{position:relative!important;left:auto!important;right:auto!important;top:0!important;display:grid!important;max-height:calc(100dvh - 160px);overflow-y:auto;overscroll-behavior:contain;flex-shrink:0}
+}
+@media(min-width:761px) and (max-width:1000px){
+  body.pomo-panel-open #pomo{position:fixed!important;inset:122px 16px 16px auto!important;width:min(400px,calc(100vw - 32px))!important;max-width:none!important;z-index:35;box-shadow:0 6px 32px rgb(0 0 0/.16)}
+}
+</style>
 </body>
 </html>
