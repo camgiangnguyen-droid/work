@@ -1179,6 +1179,13 @@ body.journal-view #headerWorkspaceControls{display:none!important}
 </style>
 
 <style id="v9-week-task-group">.week-task-group>.card.done{order:0!important}.week-task-group{min-width:0}</style>
+<style id="v10-mobile-task-create">
+/* Keep submit mounted when iOS Safari blurs the task input on tap. */
+@media (max-width:760px), (hover:none) and (pointer:coarse){
+  #board form.add button{display:block!important;min-height:44px;touch-action:manipulation}
+  #board form.add input[name="t"]{min-height:44px;font-size:16px}
+}
+</style>
 </head>
 <body>
 <nav class="work-nav" aria-label="Menu chính"><button type="button" data-work-view="task"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 8v8m6-8v5"/></svg>Quản lý task</button><button type="button" data-work-view="stat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-4m5 4V8m5 8v-6"/></svg>Thống kê</button><button type="button" data-work-view="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 6h4"/></svg>Nhật ký</button><button type="button" data-work-view="sheet" class="m-only"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M14 13h4M14 16h3"/></svg>Timesheet</button><button type="button" id="previewDocs"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3z"/></svg>File &amp; Tài liệu</button></nav>
@@ -1823,7 +1830,7 @@ function dayCols(){
     if(FD[st])return `<section class="col dcol dfold ${cl}" data-st="${st}" data-dopen="${st}" role="button" tabindex="0" title="Mở cột ${name}"><span class="sth">${ico(st)}${name}</span><span class="num stn">${count}</span></section>`;
     return `<section class="col dcol ${cl}" data-st="${st}"><div class="chs"><div class="ch"><h2><span class="sth">${st==='todo'?'<i class="d0"></i>':st==='doing'?'<i class="d1"></i>':st==='review'?'<i class="d3"></i>':st==='handoff'?'<i class="d4"></i>':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="M7 12.5l3.2 3 6.5-6.5" stroke="#2e8b57" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'}${name}</span><span class="num stn">${count}</span></h2><button class="fold" data-dfold="${st}" aria-label="Thu gọn cột ${name}" title="Thu gọn"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
      </div><div class="column-body"><div class="list">${list.map(group=>`<div class="p2-task-group">${renderTaskCard(group)}${subs.filter(({t})=>t.id===group.task.id).map(({t,x,i})=>renderDetachedSubtask(t,x,i)).join('')}</div>`).join('')}${[...new Set(subs.filter(({t})=>!list.some(g=>g.task.id===t.id)).map(({t})=>t.id))].map(id=>{const items=subs.filter(({t})=>t.id===id);return `<div class="p2-task-group">${card0(items[0].t)}${items.map(({t,x,i})=>renderDetachedSubtask(t,x,i)).join('')}</div>`}).join('')}</div>
-     <form class="add" data-st="${st}"><input name="t" placeholder="+ Thêm task" aria-label="Thêm task ${name}" autocomplete="off"><button class="pri">Thêm</button></form></div></section>`}).join('')}
+     <form class="add" data-st="${st}"><input name="t" enterkeyhint="done" placeholder="+ Thêm task" aria-label="Thêm task ${name}" autocomplete="off"><button type="submit" class="pri">Thêm</button></form></div></section>`}).join('')}
 const subSt=(t,x,i)=>x.d?'done':(x.st&&x.st!=='done'?x.st:((t.runFrom&&t.cur===i)||x.s?'doing':'todo'));
 function subHTML(t,x,i,periods){const on=!!t.runFrom&&t.cur===i,sp=(x.s||0)+(on?now()-t.runFrom:0),st=subSt(t,x,i),w=qW()*60e3,nd=Math.floor(sp/w+1e-9),ne=x.e?Math.ceil(x.e*3600e3/w-1e-9):0;
   // subtask có đủ thông tin như task: giờ làm, ước lượng, hoàn thành, tag (của task cha), trạng thái, số lượt
@@ -1964,7 +1971,7 @@ function todoCol(source=S.tasks.filter(inView)){
      <div class="rm">${priorityFlag(r.prim)}${r.list.slice().sort((a,b)=>a.day-b.day).filter((t,i,A)=>!(t.day<0&&!t.date&&A.findIndex(x=>x.day<0&&!x.date)!==i)).map(t=>(t.day<0?(t.date?`<span class="chip late" data-tid="${esc(t.id)}" title="Chưa xong từ ${dLbl(t.date)}">Trễ ${dLbl(t.date)}</span>`:`<span class="chip u" data-tid="${esc(t.id)}" title="Chưa xếp vào ngày nào">Chưa xếp</span>`):`<span class="chip${t.status==='done'?' d':''}" data-tid="${esc(t.id)}" title="${DAYS[t.day]}: ${t.status==='done'?'xong':fmtH(t.est)}">${t.day===6?'CN':'T'+(t.day+2)}</span>`)).join('')}
        ${r.prim.deadline?`<span class="chip ${r.prim.deadline<iso(new Date())&&r.pct<1?'late':''}">Deadline ${esc(dLbl(r.prim.deadline))}</span>`:''}<button type="button" class="pill todo-tag" data-a="tag" data-id="${esc(r.prim.id)}" aria-label="Chọn tag">${IC.tag}</button>
        <span class="rp">${r.pct>=1?`<span class="pill">${IC.check}<span class="num">${r.sp>0?dur2(r.sp):''}</span></span>`:`<button class="pill${r.prim.runFrom?' rec':''}" data-a="${r.prim.runFrom?'pause':'tstart'}" data-id="${esc(r.prim.id)}" data-key="${esc(taskGroupKey(r.prim))}" title="${r.prim.runFrom?'Dừng đếm giờ':'Bắt đầu làm hôm nay'}">${r.prim.runFrom?IC.stop:IC.play}<span class="num"${r.prim.runFrom?` data-rsp="${esc(r.prim.id)}"`:''}>${r.prim.runFrom||spent(r.prim)>0?hms(spent(r.prim)):''}</span></button>`}<button class="pill" data-a="est" data-id="${esc(r.prim.id)}" title="${r.list.length>1?'Tổng ước lượng '+fmtH(r.est)+' — bấm để sửa task '+(r.prim.date?dLbl(r.prim.date):'chưa xếp'):'Sửa ước lượng'}">${IC.glass}<span class="num">${r.est?fmtH(r.est):''}</span></button></span></div>${todoUnscheduledSubs(r.list)}</div>`).join('')||(S.todoNoDate?'<p class="empty">Không có task hoặc subtask chưa xếp ngày.</p>':'<p class="empty">Chưa có task</p>')}</div>
-   <form class="add" data-day="-1"><input name="t" placeholder="+ Thêm task chưa xếp ngày" aria-label="Tên task Todo" autocomplete="off"><button class="pri">Thêm vào Todo</button></form>
+   <form class="add" data-day="-1"><input name="t" enterkeyhint="done" placeholder="+ Thêm task chưa xếp ngày" aria-label="Tên task Todo" autocomplete="off"><button type="submit" class="pri">Thêm vào Todo</button></form>
    <p class="lt" style="margin:0">Kéo một dòng sang cột ngày để xếp lịch — dòng vẫn ở đây, ngày được ghi thêm.</p>
   </div></section>`;
 }
@@ -2356,7 +2363,7 @@ function periodCols(){
       );const groups=new Map();for(const card of cards){if(!groups.has(card.taskId))groups.set(card.taskId,[]);groups.get(card.taskId).push(card)}const orderedGroups=[...groups.values()].sort((a,b)=>{const ad=a.every(c=>c.completed),bd=b.every(c=>c.completed);return Number(ad)-Number(bd)||(b[0].priority-a[0].priority)||(a[0].order-b[0].order)||a[0].date.localeCompare(b[0].date)});const groupedCards=orderedGroups.map(g=>{const parent=g.find(c=>c.index===undefined),children=g.filter(c=>c.index!==undefined).map(c=>c.markup),isDone=g.every(c=>c.completed),items=isDone?[...children,parent?parent.markup:g[0].parentMarkup]:[parent?parent.markup:g[0].parentMarkup,...children];return `<div class="p2-task-group">${items.join('')}</div>`});
       const limit=limits[index];
       const capacity=hours(estimate).replace(/h$/,'')+'/'+hours(limit);
-      return `<section class="col dcol${focusPeriod(now())===index?' current-period':''}" data-period="${period}" aria-label="${label}"><div class="chs"><div class="ch"><h2 title="${workLabel(index)}">${title}</h2><span class="num stn period-board-load${estimate>limit+1e-8?' over':''}" title="Giờ ước tính / giờ có thể xếp">${capacity}</span></div><div class="period-board-done">Đã xong <b class="num">${hours(done)}/${hours(estimate)}</b></div></div><div class="column-body"><div class="list">${groupedCards.join('')||'<p class="empty">Chưa có việc trong buổi này</p>'}</div><form class="add" data-period="${period}"><input name="t" placeholder="+ Thêm task" aria-label="Thêm task buổi ${label.toLowerCase()}" autocomplete="off"><button class="pri">Thêm</button></form></div></section>`;
+      return `<section class="col dcol${focusPeriod(now())===index?' current-period':''}" data-period="${period}" aria-label="${label}"><div class="chs"><div class="ch"><h2 title="${workLabel(index)}">${title}</h2><span class="num stn period-board-load${estimate>limit+1e-8?' over':''}" title="Giờ ước tính / giờ có thể xếp">${capacity}</span></div><div class="period-board-done">Đã xong <b class="num">${hours(done)}/${hours(estimate)}</b></div></div><div class="column-body"><div class="list">${groupedCards.join('')||'<p class="empty">Chưa có việc trong buổi này</p>'}</div><form class="add" data-period="${period}"><input name="t" enterkeyhint="done" placeholder="+ Thêm task" aria-label="Thêm task buổi ${label.toLowerCase()}" autocomplete="off"><button type="submit" class="pri">Thêm</button></form></div></section>`;
     }).join('');
 }
 let calendarMarkup={grid:null,todo:null};
@@ -2495,7 +2502,7 @@ function render(){
      <div class="load${load>cap()?' hi':''}"><i style="width:${Math.min(100,load/cap()*100)}%"></i></div>
      <div class="lt"><span class="num">${fmtH(load)}</span> / ${cap()}h ước lượng · ${vis.length} task</div>
      </div><div class="column-body"><div class="list">${vis.map(group=>renderWeeklyTaskGroup(group,periods)).join('')||(ts.length?'<p class="empty">Không có task khớp bộ lọc</p>':'<p class="empty">Chưa có task — kéo vào đây hoặc thêm bên dưới</p>')}</div>
-     <form class="add" data-day="${i}"><input name="t" placeholder="+ Thêm task" aria-label="Tên task ${d}" autocomplete="off"><button class="pri">Thêm vào ${d}</button></form>
+     <form class="add" data-day="${i}"><input name="t" enterkeyhint="done" placeholder="+ Thêm task" aria-label="Tên task ${d}" autocomplete="off"><button type="submit" class="pri">Thêm vào ${d}</button></form>
     </div></section>`}).join('');
   if(S.view==='day')board.innerHTML=dayCols();
     if(S.view==='period')board.innerHTML=periodCols();
@@ -2894,7 +2901,7 @@ $('board').addEventListener('submit',e=>{
   const nt={id:uid(),...fields,est:f.elements.namedItem('e')?parseEst(f.elements.namedItem('e').value)||0:0,urg:1,day:-1,status:'todo',startAt:null,endAt:null,spent:0,runFrom:null,order:now()};
   if(f.dataset.day!==undefined)setDay(nt,+f.dataset.day);else nt.date=null;
   S.tasks.push(nt);touch();save();render();
-  const nf=document.querySelector(`.add[data-day="${f.dataset.day}"] input`);nf&&nf.focus();
+  const nf=document.querySelector(`.add[data-day="${f.dataset.day}"] input`);if(nf&&!matchMedia('(max-width:760px), (hover:none) and (pointer:coarse)').matches)nf.focus();
 });
 function addTaskFromSlot(input,date,period){
   const value=String(input?.value||'').trim();if(!value)return false;
