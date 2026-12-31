@@ -2437,7 +2437,7 @@ function renderCal(){
       if(!period)return items;
       return `<div class="cal-period" data-cal-period="${period}"><div class="cal-period-head"><span>${heading}</span><span class="cal-period-load${planned>limit+1e-8?' over':''}" title="Giờ đã xếp / giới hạn buổi">${hours}</span><button type="button" class="cal-add" data-cal-add="${k}" aria-label="Thêm task buổi ${label.toLowerCase()} ngày ${k}">+</button></div>${items}</div>`;
     }).join('');
-    return `<div class="cc${we?' we':''}${k<td?' past':''}${complete?' day-complete':''}${k===td?' today':''}" data-date="${k}"${k===td?' aria-current="date"':''}><div class="cch"><b>${d.getDate()}${d.getDate()===1||d===days[0]?'/'+(d.getMonth()+1):''}</b>${h?`<span class="num${h>c?' hi':''}">${fmtH(h)}/${fmtH(c)}</span>`:''}${total?`<button type="button" class="cal-add" data-cal-add="${k}" aria-label="Thêm task ngày ${k}">+</button>`:''}</div>${sections}</div>`;
+    return `<div class="cc${we?' we':''}${k<td?' past':''}${complete?' day-complete':''}${k===td?' today':''}" data-date="${k}"${k===td?' aria-current="date"':''}><div class="cch"><b><span class="cal-date-full">${d.getDate()}${d.getDate()===1||d===days[0]?'/'+(d.getMonth()+1):''}</span><span class="cal-date-mobile">${d.getDate()}</span></b>${h?`<span class="num${h>c?' hi':''}">${fmtH(h)}/${fmtH(c)}</span>`:''}${total?`<button type="button" class="cal-add" data-cal-add="${k}" aria-label="Thêm task ngày ${k}">+</button>`:''}</div>${sections}</div>`;
   };
   $('cal').classList.toggle('ctmin',!!S.ctf);
   updateCalendar(calTodo(days,td),
@@ -3142,8 +3142,8 @@ $('cal').addEventListener('drop',e=>{
 $('cal').addEventListener('click',e=>{
   const add=e.target.closest('[data-cal-add]');
   if(add){const cell=add.closest('.cc'),period=add.closest('.cal-period'),form=document.createElement('form');form.className='cal-quick';
-    form.innerHTML='<input name="title" aria-label="Tên task" placeholder="Tên task" required><button>Lưu</button>';
-    cell.querySelector('.cal-quick')?.remove();(period?.querySelector('.cal-period-head')||cell.querySelector('.cch')).after(form);form.elements.title.focus();
+    form.innerHTML='<input name="title" aria-label="Tên task" placeholder="Tên task" required enterkeyhint="done"><button type="button" class="cal-quick-cancel">Hủy</button><button type="submit">Lưu</button>';
+    $('cal').querySelector('.cal-quick')?.remove();(period?.querySelector('.cal-period-head')||cell.querySelector('.cch')).after(form);form.querySelector('.cal-quick-cancel').onclick=()=>{form.remove();add.focus()};form.elements.title.focus();
     form.onsubmit=ev=>{ev.preventDefault();
       if(addTaskFromSlot(form.elements.title,add.dataset.calAdd,period?.dataset.calPeriod||null)){form.remove();render()}
     };
@@ -5829,6 +5829,47 @@ body:not(.pomo-panel-open):not(.focus-on) #pomo{display:none!important}
 }
 @media(min-width:761px) and (max-width:1000px){
   body.pomo-panel-open #pomo{position:fixed!important;inset:122px 16px 16px auto!important;width:min(400px,calc(100vw - 32px))!important;max-width:none!important;z-index:35;box-shadow:0 6px 32px rgb(0 0 0/.16)}
+}
+</style>
+<style id="v11-mobile-calendar">
+.cal-date-mobile,.cal-quick-cancel{display:none}
+@media(max-width:760px){
+  /* Running timer: distinct active status, high-contrast stop control. */
+  #headerTimer:not([hidden]){background:#17683f!important;color:#fff!important;border-color:#17683f!important;box-shadow:0 5px 16px rgb(23 104 63/.30)!important}
+  #headerTimer #headerTimerTitle,#headerTimer #headerTimerValue{color:#fff!important}
+  #headerTimer #headerTimerStop{background:#fff!important;color:#17683f!important}
+  /* Month: keep collapsed task queues in one compact row, then all seven days. */
+  #cal:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:max-content;align-content:start;align-items:start;gap:7px!important;min-width:0;overflow-x:hidden!important;overflow-y:auto!important}
+  #cal>.ctodo.min,#cal>.p2-backlog.min{grid-column:auto;position:relative!important;top:auto!important;width:100%!important;min-width:0!important;max-width:none!important;height:44px!important;min-height:44px!important;max-height:44px!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:7px!important;padding:5px 8px!important;border-radius:10px!important;overflow:hidden!important;cursor:pointer}
+  #cal>.ctodo.min .vt,#cal>.p2-backlog.min .vt{writing-mode:horizontal-tb!important;transform:none!important;font-size:13px!important;font-weight:650!important;white-space:nowrap}
+  #cal>.ctodo.min .num,#cal>.p2-backlog.min .num{font-size:12px!important;line-height:1.2;padding:3px 7px;border-radius:12px;background:var(--card);color:var(--mute)}
+  #cal>.ctodo:not(.min),#cal>.p2-backlog:not(.min){grid-column:1/-1;position:relative!important;top:auto!important;width:100%!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:0!important;max-height:32dvh!important;overflow-y:auto!important;overflow-x:hidden!important;align-self:start!important}
+  #cal>.cg{grid-column:1/-1;width:100%;min-width:0!important;max-height:none!important;overflow:visible!important;border-radius:10px!important}
+  #cal .cgi{grid-template-columns:repeat(7,minmax(0,1fr))!important;min-width:0!important;width:100%!important}
+  #cal .cgi>.dh{height:32px!important;min-width:0;padding:6px 1px!important;text-align:center;font-size:11px!important;white-space:nowrap}
+  #cal .cgi>.cc{min-width:0!important;min-height:88px!important;padding:3px 2px!important;gap:3px!important;overflow:visible;border-right:1px solid var(--line)}
+  #cal .cgi>.cc>.cch{position:relative!important;top:auto!important;display:flex!important;gap:1px!important;justify-content:space-between!important;align-items:center!important;padding:2px 0!important;height:24px!important;min-height:24px!important;background:transparent!important;box-shadow:none!important}
+  #cal .cgi>.cc>.cch>b{font-size:12px!important;line-height:20px!important;min-width:18px;display:inline-flex;justify-content:center}
+  #cal .cal-date-full{display:none!important}#cal .cal-date-mobile{display:inline!important}
+  #cal .cgi>.cc.today>.cch>b{background:var(--acc);color:#fff;border-radius:50%;min-width:20px;line-height:20px!important}
+  #cal .cgi>.cc.today{box-shadow:inset 0 0 0 1px var(--acc)!important}
+  #cal .cgi>.cc>.cch>.num{display:none!important}
+  #cal .cgi>.cc>.cch>.cal-add{flex:0 0 17px!important;width:17px!important;min-width:17px!important;height:22px!important;min-height:22px!important;margin:0!important;border:0;background:none;font-size:15px!important;opacity:1!important;color:var(--mute)}
+  #cal .cgi .ct{display:block!important;min-height:21px!important;margin:0!important;padding:3px 2px!important;border-radius:3px!important;border-left-width:2px!important;font-size:10px!important;line-height:1.15!important;overflow:hidden!important;text-align:left}
+  #cal .cgi .ct>span:first-child{display:block!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important}
+  #cal .cgi .ct>.num{display:none!important}
+  #cal .cal-quick{position:fixed!important;left:12px;right:12px;top:16dvh;z-index:120;display:grid;grid-template-columns:1fr auto auto;gap:6px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 10px 36px rgb(0 0 0/.28)}
+  #cal .cal-quick input{grid-column:1/-1;min-height:42px;font-size:16px!important}#cal .cal-quick button{min-height:40px}#cal .cal-quick-cancel{display:block;grid-column:2}
+  body:has(#headerTimer:not([hidden])) #cal{padding-bottom:64px!important}
+  /* Time grid: tools occupy only the visible width, so sticky rows stay readable while swiping. */
+  .tgrid .tg-head>.tg-filter,.tgrid .tg-head>.tg-tools{box-sizing:border-box!important;justify-self:start!important;width:calc(100vw - 2*var(--mpad,6px) - 4px)!important;max-width:100%!important;min-width:0!important;left:0!important;right:auto!important;position:sticky!important;margin:0!important}
+  .tgrid .tg-head>.tg-filter{gap:6px!important;padding:4px 8px!important;flex-wrap:nowrap!important;font-size:11px!important;min-height:30px!important}
+  .tgrid .tg-filter>span{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tgrid .tg-filter>button{flex:none;min-height:25px;font-size:11px;padding:0 6px}
+  .tgrid .tg-head>.tg-tools{gap:4px!important;padding:4px 5px!important;justify-content:space-between!important;flex-wrap:wrap!important;min-height:0!important}
+  .tgrid .tg-tools>div{gap:3px!important}.tgrid .tg-tools button{padding:2px 5px!important;min-height:28px!important;font-size:11px!important}.tgrid .tg-tools .tg-scale button{min-width:28px!important}
+  .tgrid .tg-tools::after{content:"Chạm ô trống để thêm task";font-size:10px;color:var(--mute);flex:1 0 100%;text-align:left;padding:0 3px}
+  .tgrid .tg-quick-btn{opacity:0!important;border:0!important;background:transparent!important;touch-action:pan-x pan-y}
+  .tgrid .tg-quick-btn:focus-visible{opacity:1!important;background:var(--acc2)!important;outline:1px solid var(--acc)}
 }
 </style>
 </body>
